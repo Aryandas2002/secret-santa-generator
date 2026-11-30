@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, festive office-party energy; clear and quick to use
+   IDEA: a gift tag – every pairing is a paper tag tied to a present
+   PICTURE: the working generator itself, framed by a hand-drawn pile of wrapped gifts
+   COLOUR and TYPE: holly green field, berry red, ribbon gold, snow white; Baloo 2 + Nunito Sans
+   LAYOUT: nav, green hero with gifts, tool card overlapping it, how-it-works, FAQ, footer */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f3,#0d1f19);--ink:light-dark(#1d2421,#eef3ef);--mute:light-dark(#5b6661,#a9b8b0);
+--card:light-dark(#ffffff,#15302a);--line:light-dark(#e4ddd2,#28473e);
+--holly:light-dark(#0f4a37,#0a2a20);--holly2:light-dark(#0b3a2b,#071d16);
+--red:#d62839;--red2:light-dark(#b01e2d,#ff5a68);--gold:#f2b632;--snow:#ffffff;--field:light-dark(#f6f2ec,#0f241e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+nav{background:var(--holly2);color:var(--snow)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px)}
+.logo{font:800 22px "Baloo 2",sans-serif;display:flex;gap:8px;align-items:center;text-decoration:none}
+nav ul{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;margin:0;padding:0}
+nav ul a{text-decoration:none;opacity:.85;font-weight:600}nav ul a:hover{opacity:1;text-decoration:underline}
+.hero{background:var(--holly);color:var(--snow);padding-bottom:120px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(38px,6vw,60px);font-weight:800}
+.hero p{font-size:18px;max-width:34em;opacity:.92;margin:14px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chips span{background:rgba(255,255,255,.12);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px}
+.gifts{width:100%;max-width:420px;justify-self:end}
+.snow{position:absolute;inset:0;pointer-events:none;opacity:.35}
+.tool{margin:-110px auto 0;position:relative;max-width:1120px;padding:0 max(5vw,16px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.14);padding:clamp(18px,3vw,36px)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,40px)}
+.step h2{font-size:26px;display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:18px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
+textarea{resize:vertical;min-height:70px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px;border-color:transparent}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.people{display:grid;gap:10px}
+.person{display:grid;grid-template-columns:28px minmax(0,.9fr) minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.person input.bad{border-color:var(--red2)}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.st{font-size:13px;font-weight:700;margin-top:6px;min-height:1.2em}.st.ok{color:light-dark(#0f7a4f,#5fd39b)}.st.no{color:var(--red2)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:8}
+.dlg.on{display:grid}.dlg .card{max-width:480px;width:100%}.dlg h3{font-size:26px;margin-bottom:8px}
+.prog{height:10px;border-radius:99px;background:var(--field);overflow:hidden;margin-top:12px}.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.person .i{font-weight:800;color:var(--mute);text-align:center}
+.person input{min-height:44px;padding:9px 11px}
+.x{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+.x:hover{color:var(--red2);border-color:var(--red2)}
+.btn{font:700 16px "Nunito Sans",sans-serif;min-height:46px;padding:10px 20px;border-radius:99px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+.primary{background:var(--red);color:#fff}.primary:hover{background:#b01e2d}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.ghost:hover{border-color:var(--ink)}
+.gold{background:var(--gold);color:#2a1e00}
+.big{font-size:19px;min-height:56px;padding:12px 30px;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ex span{background:var(--field);border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.ex button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;width:28px;height:28px}
+.err{color:var(--red2);font-weight:700;min-height:1.5em;margin:10px 0 0}
+.drawrow{margin-top:24px;padding-top:22px;border-top:1.5px dashed var(--line)}
+#results{display:none;margin-top:28px}
+.rhead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:18px}
+.rhead h2{font-size:32px}
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.tag{position:relative;background:var(--field);border:1.5px solid var(--line);border-radius:14px 14px 14px 14px;padding:18px 18px 16px 34px;clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.tag .from{font-size:13px;color:var(--mute);font-weight:700}
+.tag .who{font:800 22px "Baloo 2",sans-serif;margin:2px 0 8px;overflow-wrap:anywhere}
+.secret{border-radius:10px;background:var(--holly);color:#fff;padding:10px 12px;min-height:64px;display:flex;flex-direction:column;justify-content:center}
+.secret.hid{background:repeating-linear-gradient(45deg,var(--red) 0 12px,#e8475a 12px 24px);cursor:pointer;text-align:center;font-weight:800}
+.secret .to{font:800 21px "Baloo 2",sans-serif;overflow-wrap:anywhere}
+.secret .wish{font-size:14px;opacity:.9}
+.tag .bar{margin-top:10px;gap:6px}
+.tag .btn{font-size:14px;min-height:44px;padding:8px 14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;transition:transform .3s;z-index:9}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px}
+.how div{border-top:4px solid var(--red);padding-top:14px}
+.how div:nth-child(2n){border-color:var(--gold)}
+.how h3{font-size:21px;margin-bottom:6px}
+.how p,.faq p{margin:0;color:var(--mute)}
+.sec h2{font-size:clamp(30px,4vw,42px)}
+.faq{max-width:760px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{font-weight:700;font-size:17px;cursor:pointer;min-height:30px}
+details p{margin-top:8px}
+footer{background:var(--holly2);color:#dfe9e3}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+footer small{opacity:.75}
+@keyframes pop{0%{transform:scale(.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+.tag.new{animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+@media(prefers-reduced-motion:reduce){.tag.new{animation:none}.toast{transition:none}}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.gifts{justify-self:center;max-width:300px;order:-1}
+.person{grid-template-columns:minmax(0,1fr) 44px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.person .i{display:none}.person input{grid-column:1}.person .x{grid-row:1/4;grid-column:2;height:100%}
+.row2{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}nav ul{display:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="11" width="22" height="15" rx="2" fill="#d62839"/><rect x="2" y="7" width="24" height="6" rx="2" fill="#e8475a"/><rect x="12" y="7" width="4" height="19" fill="#f2b632"/><path d="M14 7c-3-6-9-4-6 0zM14 7c3-6 9-4 6 0z" fill="#f2b632"/></svg>Secret Santa</a>
+  <ul><li><a href="#generator">Generator</a></li><li><a href="#how">How it works</a></li><li><a href="#faq">FAQ</a></li></ul>
+</div></nav>
+
+<header class="hero band" id="top">
+  <svg class="snow" aria-hidden="true" width="100%" height="100%"><defs><pattern id="sn" width="90" height="90" patternUnits="userSpaceOnUse"><circle cx="12" cy="18" r="2.5" fill="#fff"/><circle cx="60" cy="40" r="1.8" fill="#fff"/><circle cx="35" cy="75" r="2.2" fill="#fff"/><circle cx="82" cy="8" r="1.4" fill="#fff"/></pattern></defs><rect width="100%" height="100%" fill="url(#sn)"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>Secret Santa Generator</h1>
+      <p>Add everyone's names, set a budget and draw. Each person gets a private gift tag you can share on WhatsApp or by link, and nobody draws themselves.</p>
+      <div class="chips"><span>Free, no sign-up</span><span>Exclusions for couples</span><span>Wish lists</span></div>
+    </div>
+    <svg class="gifts" viewBox="0 0 420 300" role="img" aria-label="A pile of wrapped presents">
+      <ellipse cx="210" cy="286" rx="190" ry="12" fill="#000" opacity=".22"/>
+      <g><rect x="40" y="150" width="150" height="130" rx="8" fill="#d62839"/><rect x="40" y="150" width="40" height="130" fill="#b01e2d"/><rect x="104" y="150" width="22" height="130" fill="#f2b632"/><rect x="30" y="126" width="170" height="34" rx="6" fill="#e8475a"/><rect x="104" y="126" width="22" height="34" fill="#ffd36b"/><path d="M115 126c-20-38-62-26-36 0zM115 126c20-38 62-26 36 0z" fill="#f2b632" stroke="#c98d12" stroke-width="3"/></g>
+      <g><rect x="200" y="110" width="170" height="170" rx="8" fill="#f4efe6"/><rect x="200" y="110" width="36" height="170" fill="#ddd4c4"/><rect x="274" y="110" width="22" height="170" fill="#d62839"/><rect x="200" y="186" width="170" height="20" fill="#d62839"/><rect x="190" y="86" width="190" height="34" rx="6" fill="#fff"/><rect x="274" y="86" width="22" height="34" fill="#e8475a"/><path d="M285 86c-22-44-70-30-40 0zM285 86c22-44 70-30 40 0z" fill="#d62839" stroke="#9e1625" stroke-width="3"/></g>
+      <g><rect x="150" y="214" width="110" height="66" rx="6" fill="#f2b632"/><rect x="150" y="214" width="26" height="66" fill="#d9a020"/><rect x="196" y="214" width="16" height="66" fill="#0f4a37"/><path d="M204 214c-14-26-44-18-24 0zM204 214c14-26 44-18 24 0z" fill="#0f4a37"/></g>
+      <g transform="rotate(-12 82 230)"><path d="M58 210h60v40h-60l-14-20z" fill="#fff"/><circle cx="56" cy="230" r="4" fill="#d62839"/><text x="66" y="235" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#0f4a37">To: ?</text></g>
+    </svg>
+  </div>
+</header>
+
+<main>
+<section class="tool" id="generator">
+  <div class="card">
+    <div class="steps">
+      <div class="step">
+        <h2><span class="num">1</span>Your celebration</h2>
+        <label for="ev">Event name</label>
+        <input id="ev" placeholder="Office Christmas party">
+        <div class="row2">
+          <div><label for="dt">Exchange date</label><input id="dt" type="date"></div>
+          <div><label for="bud">Budget per gift</label><input id="bud" placeholder="₹500"></div>
+        </div>
+        <label for="org">Organiser</label>
+        <input id="org" placeholder="Your name">
+        <label for="msg">Note for everyone (optional)</label>
+        <textarea id="msg" placeholder="Bring gifts wrapped, no name on the outside!"></textarea>
+
+        <h2 style="margin-top:26px"><span class="num">3</span>Exclusions</h2>
+        <p class="hint">Stop two people drawing each other, e.g. couples or people who live together.</p>
+        <div class="row2" style="margin-top:6px">
+          <select id="exA" aria-label="First person"></select>
+          <select id="exB" aria-label="Second person"></select>
+        </div>
+        <div class="bar"><button class="btn ghost" id="addEx" type="button">Add exclusion</button></div>
+        <div class="ex" id="exList"></div>
+      </div>
+      <div class="step">
+        <h2><span class="num">2</span>Participants</h2>
+        <p class="hint">At least 3 people. Add email addresses to send everyone their match. A wish list helps their Santa choose.</p>
+        <div class="people" id="people" style="margin-top:12px"></div>
+        <div class="bar">
+          <button class="btn ghost" id="add" type="button">+ Add person</button>
+          <button class="btn ghost" id="clear" type="button">Clear all</button>
+        </div>
+        <div class="bar">
+          <label class="btn ghost file" style="margin:0">Import CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain"></label>
+          <button class="btn ghost" id="csvOut" type="button">Export CSV</button>
+        </div>
+        <p class="hint">CSV columns: <b>name, email</b> (and optionally <b>wishlist</b>). A header row is optional.</p>
+      </div>
+    </div>
+    <div class="drawrow">
+      <button class="btn primary big" id="draw" type="button">Draw names</button>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+
+    <div id="results" aria-live="polite">
+      <div class="rhead">
+        <div><h2 id="rtitle">Names drawn!</h2><p class="hint" id="rsub"></p></div>
+        <div class="bar" style="margin:0">
+          <button class="btn ghost" id="redraw" type="button">Draw again</button>
+          <button class="btn ghost" id="copyAll" type="button">Copy all (organiser)</button>
+          <button class="btn primary" id="mailAll" type="button">Email everyone</button>
+        </div>
+      </div>
+      <p class="hint" id="mailNote" style="margin:0 0 10px"></p>
+      <p class="hint" style="margin:0 0 16px">Pass the phone around: each person taps their own tag to see who they're buying for, then taps again to hide it. Or send each tag privately.</p>
+      <div class="tags" id="tags"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="how">
+    <div><h3>Set it up</h3><p>Give your celebration a name, a date and a spending limit so everyone's gifts feel fair.</p></div>
+    <div><h3>Add people</h3><p>Type each name with an optional wish list. Add exclusions for anyone who shouldn't be paired.</p></div>
+    <div><h3>Draw</h3><p>The draw is random, never pairs a person with themselves, and respects every exclusion.</p></div>
+    <div><h3>Share privately</h3><p>Send each person their tag on WhatsApp or copy it into email or chat. Only they see their match.</p></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="faq" style="padding-top:0"><div class="wrap faq">
+  <h2 style="margin-bottom:10px">Questions</h2>
+  <details><summary>Can the organiser take part without knowing the results?</summary><p>Yes. Add yourself as a participant, then use “Pass the phone” or send each tag without opening it. Avoid “Copy all”, which shows every pairing.</p></details>
+  <details><summary>What happens if the draw is impossible?</summary><p>With too many exclusions there may be no valid pairing. You'll see a message asking you to remove an exclusion or add more people.</p></details>
+  <details><summary>Is my list saved?</summary><p>Your names and settings are remembered in this browser only, so you can come back and draw again. Nothing is sent to a server.</p></details>
+  <details><summary>Can I draw again?</summary><p>Yes. “Draw again” reshuffles everyone. Just make sure you share the new tags, not the old ones.</p></details>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <a class="logo" href="#top" style="color:#fff">Secret Santa</a>
+  <small>Happy gifting. Made for families, friends and offices.</small>
+</div></footer>
+
+<div class="toast" id="toast"></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="card">
+  <h3 id="dlgT">Send Secret Santa emails?</h3>
+  <p id="dlgP"></p>
+  <div class="prog" id="prog" hidden><i></i></div>
+  <div class="bar"><button class="btn primary" id="dlgGo" type="button">Send emails</button><button class="btn ghost" id="dlgNo" type="button">Cancel</button></div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={ev:'',dt:'',bud:'',org:'',msg:'',people:[{n:'',w:''},{n:'',w:''},{n:'',w:''}],ex:[],pairs:null};
+try{const v=JSON.parse(localStorage.getItem('ss-v2'));if(v&&v.people)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem('ss-v2',JSON.stringify(S))}catch(e){}};
+const okMail=v=>/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/.test(String(v||'').trim());
+const mailOf=n=>(S.people.find(p=>p.n.trim()===n)||{}).e||'';
+let gm=null,dl=null;
+if(window.claude&&claude.use){
+  claude.use('mcp').then(m=>{gm=m;if(S.pairs)renderResults(false)}).catch(()=>{});
+  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+}
+const fields=['ev','dt','bud','org','msg'];
+fields.forEach(f=>{$(f).value=S[f]||'';$(f).addEventListener('input',()=>{S[f]=$(f).value;save()})});
+
+function names(){return S.people.map(p=>p.n.trim()).filter(Boolean)}
+function renderPeople(){
+  $('people').innerHTML=S.people.map((p,i)=>`<div class="person">
+    <span class="i">${i+1}</span>
+    <input data-i="${i}" data-k="n" value="${esc(p.n)}" placeholder="Name" aria-label="Name ${i+1}">
+    <input type="email" class="${p.e&&!okMail(p.e)?'bad':''}" data-i="${i}" data-k="e" value="${esc(p.e||'')}" placeholder="Email" aria-label="Email ${i+1}" autocomplete="off">
+    <input data-i="${i}" data-k="w" value="${esc(p.w)}" placeholder="Wish list (optional)" aria-label="Wish list ${i+1}">
+    <button class="x" data-del="${i}" type="button" aria-label="Remove person ${i+1}">×</button></div>`).join('');
+  renderSelects();
+}
+function renderSelects(){
+  const o='<option value="">Choose…</option>'+names().map(n=>`<option>${esc(n)}</option>`).join('');
+  const a=$('exA').value,b=$('exB').value;$('exA').innerHTML=o;$('exB').innerHTML=o;$('exA').value=a;$('exB').value=b;
+}
+function renderEx(){
+  $('exList').innerHTML=S.ex.map((e,i)=>`<span>${esc(e[0])} ↔ ${esc(e[1])}<button data-x="${i}" type="button" aria-label="Remove exclusion">×</button></span>`).join('');
+}
+$('people').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.people[t.dataset.i][t.dataset.k]=t.value;save();if(t.dataset.k==='n')renderSelects();if(t.dataset.k==='e')t.classList.toggle('bad',!!t.value&&!okMail(t.value))});
+
+/* ---- CSV ---- */
+function parseCSV(txt){
+  const rows=[];let r=[],f='',q=false;
+  txt=txt.replace(/^﻿/,'');
+  const sep=(txt.split('\n')[0].match(/;/g)||[]).length>(txt.split('\n')[0].match(/,/g)||[]).length?';':',';
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===sep){r.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}
+    else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean));
+}
+$('csvIn').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const rows=parseCSV(await file.text());if(!rows.length){flash('That file is empty');return}
+  const h=rows[0].map(x=>x.toLowerCase());
+  let ni=h.findIndex(x=>/name/.test(x)),ei=h.findIndex(x=>/mail/.test(x)),wi=h.findIndex(x=>/wish|gift|idea/.test(x));
+  const hasHead=ni>-1||ei>-1;
+  if(!hasHead){ni=0;ei=rows[0].findIndex(x=>okMail(x));if(ei<0)ei=1;wi=2}
+  if(ni<0)ni=ei===0?1:0;
+  const add=rows.slice(hasHead?1:0).map(r=>({n:r[ni]||'',e:r[ei]||'',w:wi>-1?(r[wi]||''):''})).filter(p=>p.n||p.e);
+  if(!add.length){flash('No people found in that file');return}
+  const keep=S.people.filter(p=>p.n.trim()||(p.e||'').trim());
+  const seen=new Set(keep.map(p=>p.n.trim().toLowerCase()));
+  let n=0;for(const p of add){const k=p.n.trim().toLowerCase();if(k&&seen.has(k))continue;seen.add(k);keep.push(p);n++}
+  S.people=keep.length?keep:[{n:'',w:'',e:''}];save();renderPeople();
+  const bad=add.filter(p=>p.e&&!okMail(p.e)).length;
+  flash(`Imported ${n} ${n===1?'person':'people'}`+(bad?` · ${bad} email${bad>1?'s':''} look wrong`:''));
+});
+const csvCell=v=>/[",;\n\r]/.test(v)||/^[=+\-@]/.test(v)?'"'+String(/^[=+\-@]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"':v;
+$('csvOut').onclick=async()=>{
+  const list=S.people.filter(p=>p.n.trim());if(!list.length){flash('Add some people first');return}
+  const csv='name,email,wishlist\n'+list.map(p=>[p.n.trim(),(p.e||'').trim(),(p.w||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
+  const fn=(S.ev||'secret-santa').trim().replace(/[^\w-]+/g,'-').toLowerCase()+'-participants.csv';
+  if(dl){try{await dl.save({filename:fn,data:new Blob([csv],{type:'text/csv'})});flash('CSV saved');return}catch(e){if(e&&/declin|cancel|abort/i.test(e.code||e.message||''))return}}
+  copy(csv,'CSV copied – paste into a spreadsheet');
+};
+$('people').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.people.splice(+d,1);if(!S.people.length)S.people.push({n:'',w:''});save();renderPeople()});
+$('add').onclick=()=>{S.people.push({n:'',w:''});save();renderPeople();const ins=$('people').querySelectorAll('input[data-k=n]');ins[ins.length-1].focus()};
+$('clear').onclick=()=>{S.people=[{n:'',w:''},{n:'',w:''},{n:'',w:''}];S.ex=[];S.pairs=null;save();renderPeople();renderEx();$('results').style.display='none'};
+$('addEx').onclick=()=>{const a=$('exA').value,b=$('exB').value;
+  if(!a||!b||a===b){flash('Pick two different people');return}
+  if(S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))){flash('Already excluded');return}
+  S.ex.push([a,b]);save();renderEx()};
+$('exList').addEventListener('click',e=>{const x=e.target.dataset.x;if(x==null)return;S.ex.splice(+x,1);save();renderEx()});
+
+function draw(){
+  const ns=names();$('err').textContent='';
+  if(ns.length<3){$('err').textContent='Add at least 3 names to draw.';return}
+  const dup=ns.find((n,i)=>ns.findIndex(m=>m.toLowerCase()===n.toLowerCase())!==i);
+  if(dup){$('err').textContent=`“${dup}” appears twice. Add a surname or initial to tell them apart.`;return}
+  const bad=(a,b)=>a===b||S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
+  for(let t=0;t<5000;t++){
+    const r=ns.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}
+    if(ns.every((n,i)=>!bad(n,r[i]))){for(const k in sent)delete sent[k];S.pairs=ns.map((n,i)=>[n,r[i]]);save();renderResults(true);return}
+  }
+  $('err').textContent='No valid draw with these exclusions. Remove an exclusion or add more people.';
+}
+const wishOf=n=>(S.people.find(p=>p.n.trim()===n)||{}).w||'';
+function message(g,r){
+  const w=wishOf(r).trim();
+  return `🎅 Secret Santa${S.ev?' – '+S.ev:''}\nHi ${g}! You're buying a gift for: ${r}`+
+    (w?`\nTheir wish list: ${w}`:'')+(S.bud?`\nBudget: ${S.bud}`:'')+
+    (S.dt?`\nExchange date: ${new Date(S.dt+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}`:'')+
+    (S.msg?`\n${S.msg}`:'')+(S.org?`\n– ${S.org}`:'')+`\nShh, keep it secret!`;
+}
+function renderResults(anim){
+  if(!S.pairs){$('results').style.display='none';return}
+  $('results').style.display='block';
+  $('rtitle').textContent=S.ev?`${S.ev}: names drawn!`:'Names drawn!';
+  $('rsub').textContent=`${S.pairs.length} people`+(S.bud?` · budget ${S.bud}`:'');
+  $('tags').innerHTML=S.pairs.map(([g,r],i)=>`<div class="tag${anim?' new':''}" style="animation-delay:${i*60}ms">
+    <div class="from">Secret Santa</div><div class="who">${esc(g)}</div>
+    <div class="secret hid" data-r="${i}" role="button" tabindex="0" aria-label="Reveal ${esc(g)}'s match">Tap to reveal</div>
+    <div class="bar"><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(g,r))}">WhatsApp</a>
+    <button class="btn ghost" data-c="${i}" type="button">Copy</button>
+    ${gm&&okMail(mailOf(g))?`<button class="btn ghost" data-m="${i}" type="button">Email</button>`:''}</div>
+    <div class="st ${sent[g]==='ok'?'ok':sent[g]?'no':''}" id="st${i}">${sent[g]==='ok'?'Email sent':sent[g]?esc(sent[g]):(mailOf(g)&&!okMail(mailOf(g))?'Email address looks wrong':'')}</div></div>`).join('');
+  mailNote();
+  if(anim)$('results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+function toggle(el){
+  const i=+el.dataset.r,[g,r]=S.pairs[i];
+  if(el.classList.contains('hid')){const w=wishOf(r);el.classList.remove('hid');el.innerHTML=`<span class="wish">You're buying for</span><span class="to">${esc(r)}</span>${w?`<span class="wish">Wishes: ${esc(w)}</span>`:''}`}
+  else{el.classList.add('hid');el.textContent='Tap to reveal'}
+}
+$('tags').addEventListener('click',e=>{
+  const s=e.target.closest('.secret');if(s){toggle(s);return}
+  const c=e.target.dataset.c;if(c!=null){const[g,r]=S.pairs[c];copy(message(g,r),`Copied ${g}'s tag`)}
+  const m=e.target.dataset.m;if(m!=null)ask([+m]);
+});
+
+/* ---- Email via the viewer's Gmail connector ---- */
+const sent={};
+function mailNote(){
+  const miss=S.pairs?S.pairs.filter(([g])=>!okMail(mailOf(g))).length:0;
+  $('mailAll').hidden=!gm;
+  $('mailNote').textContent=!gm?'To send emails, open this page on claude.ai with Gmail connected – or use WhatsApp / Copy below.'
+    :`Emails go from your Gmail. Each person only sees their own match.`+(miss?` ${miss} ${miss>1?'people have':'person has'} no valid email and will be skipped.`:'');
+}
+let queue=[];
+function ask(idx){
+  queue=idx.filter(i=>okMail(mailOf(S.pairs[i][0])));
+  if(!queue.length){flash('No valid email addresses to send to');return}
+  $('dlgT').textContent=queue.length===1?`Email ${S.pairs[queue[0]][0]}?`:'Send Secret Santa emails?';
+  $('dlgP').textContent=`This sends ${queue.length} email${queue.length>1?'s':''} from your Gmail, each telling one person who they're buying for. You won't see the matches.`;
+  $('prog').hidden=true;$('prog').firstElementChild.style.width='0';$('dlgGo').hidden=false;$('dlgGo').disabled=false;$('dlgGo').textContent='Send emails';$('dlgNo').textContent='Cancel';
+  $('dlg').classList.add('on');$('dlgGo').focus();
+}
+$('dlgNo').onclick=()=>$('dlg').classList.remove('on');
+$('dlgGo').onclick=async()=>{
+  const go=$('dlgGo');go.disabled=true;go.textContent='Sending…';$('prog').hidden=false;
+  const bar=$('prog').firstElementChild;let ok=0,fail=0;
+  for(let k=0;k<queue.length;k++){
+    const i=queue[k],[g,r]=S.pairs[i];
+    try{
+      await gm.callTool('Gmail','send_message',{to:[mailOf(g).trim()],subject:`Your Secret Santa${S.ev?' – '+S.ev:''} 🎁`,body:message(g,r).replace(/^🎅 /,'')});
+      sent[g]='ok';ok++;
+    }catch(e){sent[g]=(e&&e.code==='tool_error'?'Gmail refused this email':'Sending failed')+' – try again';fail++;if(e&&/denied|consent|not_connected|unauthor/i.test(e.code||''))break}
+    const st=$('st'+i);if(st){st.className='st '+(sent[g]==='ok'?'ok':'no');st.textContent=sent[g]==='ok'?'Email sent':sent[g]}
+    bar.style.width=((k+1)/queue.length*100)+'%';
+  }
+  $('dlgT').textContent=fail?'Some emails failed':'Emails sent!';
+  $('dlgP').textContent=`${ok} sent`+(fail?`, ${fail} failed. Check the tags marked in red and try them again.`:'. Everyone can check their inbox.');
+  go.hidden=true;$('dlgNo').textContent='Done';
+};
+$('mailAll').onclick=()=>ask(S.pairs.map((_,i)=>i));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').classList.remove('on')});
+$('tags').addEventListener('keydown',e=>{const s=e.target.closest('.secret');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(s)}});
+$('draw').onclick=draw;$('redraw').onclick=draw;
+$('copyAll').onclick=()=>copy(`Secret Santa${S.ev?' – '+S.ev:''} (organiser list)\n`+S.pairs.map(([g,r])=>`${g} → ${r}`).join('\n'),'Copied all pairings');
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);flash(ok)}catch(e){flash('Copy blocked – select and copy manually')}}
+let tt;function flash(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+
+renderPeople();renderEx();renderResults(false);
+}
+</script>
+</body>
+</html>

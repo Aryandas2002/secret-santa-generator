@@ -17,7 +17,8 @@ A single-page Secret Santa draw tool where **nobody can see who is buying for wh
 - **In the room:** each person taps "Set secret code" on the shared phone
 - **Remote:** send the join link; friends make their own code and send back a join code to paste in
 - Share one results link (WhatsApp or copy), or pass the phone round and tap "Open my tag"
-- CSV import and export (`name,wishlist`, header optional)
+- Likes and dislikes (or allergies) per person, shown only to their Santa
+- CSV import and export (`name,likes,dislikes`, header optional)
 - Names and settings are remembered in the browser via `localStorage`
 
 ## Run it

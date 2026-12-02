@@ -69,10 +69,10 @@ textarea{resize:vertical;min-height:70px}
 input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px;border-color:transparent}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .people{display:grid;gap:12px;margin-top:14px;counter-reset:p}
-.person{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.25fr) 44px;grid-template-areas:"i n e x" ". w w .";gap:6px 8px;align-items:center}
+.person{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.25fr) 44px;grid-template-areas:"i n e x" ". w d .";gap:6px 8px;align-items:center}
 .person .i{grid-area:i}.person [data-k=n]{grid-area:n}.person [data-k=e]{grid-area:e}.person .x{grid-area:x}
-.person [data-k=w]{grid-area:w;min-height:38px;padding:7px 11px;font-size:14px;background:transparent;border-style:dashed}
-.person [data-k=w]:focus{background:var(--field)}
+.person [data-k=w]{grid-area:w}.person [data-k=d]{grid-area:d}.person [data-k=w],.person [data-k=d]{min-height:38px;padding:7px 11px;font-size:14px;background:transparent;border-style:dashed}
+.person [data-k=w]:focus,.person [data-k=d]:focus{background:var(--field)}
 .person input.bad{border-color:var(--red2)}
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.shead h2{margin:0}
@@ -156,7 +156,7 @@ footer small{opacity:.75}
 @media(prefers-reduced-motion:reduce){.tag.new,.secret.open,.sleigh{animation:none}.toast{transition:none}}
 @media(max-width:860px){.faqgrid{grid-template-columns:minmax(0,1fr) 140px}.snowman{height:160px}.steps{grid-template-columns:minmax(0,1fr)}.step-event{position:static}.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:28px}.hat{left:-10px;top:-22px}.sky{justify-self:center;width:min(100%,340px)}.holly{width:72px;top:-26px;right:-8px}.faqgrid{grid-template-columns:minmax(0,1fr)}.snowman{height:150px}.wave{height:56px}
-.person{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"n x" "e x" "w x";padding-bottom:12px;border-bottom:1px solid var(--line)}.person .i{display:none}
+.person{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"n x" "e x" "w x" "d x";padding-bottom:12px;border-bottom:1px solid var(--line)}.person .i{display:none}
 .exrow{grid-template-columns:minmax(0,1fr) auto}.exrow .arrow{display:none}.exrow #exB{grid-row:2;grid-column:1}.exrow .btn{grid-row:1/3;grid-column:2;height:100%}
 .row2{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}nav ul{display:none}}
 
@@ -229,7 +229,7 @@ details.remote textarea{margin-top:10px}
           <h2><img class="art ico wide" src="assets/gingerbread-trio.webp" alt="" loading="lazy" onerror="this.remove()">Participants</h2>
           <span class="count" id="count">0 people</span>
         </div>
-        <p class="hint">At least 3 people. Each person sets a secret code that seals their own match. A wish list helps their Santa choose.</p>
+        <p class="hint">At least 3 people. Each person sets a secret code that seals their own match. Likes and dislikes help their Santa choose well.</p>
         <div class="tools">
           <label class="link file">Import CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain" title="CSV columns: name, wishlist (header optional)"></label>
           <button class="link" id="csvOut" type="button">Export CSV</button>
@@ -303,12 +303,14 @@ details.remote textarea{margin-top:10px}
     <p class="hint">Pick a secret code. You will need it to open your tag later, and it can't be recovered, so keep it safe.</p>
     <label for="jName">Your name</label>
     <input id="jName" maxlength="40" autocomplete="off" placeholder="Exactly as the organiser knows you">
-    <label for="jWish">Wish list (optional)</label>
+    <label for="jWish">Things you like (optional)</label>
     <input id="jWish" maxlength="200" autocomplete="off" placeholder="Books, filter coffee…">
+    <label for="jDis">Dislikes or allergies (optional)</label>
+    <input id="jDis" maxlength="200" autocomplete="off" placeholder="No chocolate, allergic to nuts…">
     <div class="bar"><button class="btn primary big" id="jGo" type="button">Choose my secret code</button></div>
     <div id="jOut" class="tokenbox" hidden>
       <h3 style="font-size:22px;margin:22px 0 6px">Send this join code to the organiser</h3>
-      <p class="hint" style="margin:0 0 10px">It only contains your name, wish list and a locked key. It can't reveal anything about who you will buy for.</p>
+      <p class="hint" style="margin:0 0 10px">It only contains your name, likes, dislikes and a locked key. It can't reveal anything about who you will buy for.</p>
       <textarea id="jTok" readonly rows="4" aria-label="Your join code"></textarea>
       <div class="bar"><button class="btn ghost" id="jCopy" type="button">Copy join code</button><a class="btn primary" id="jWa" target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div>
       <p class="hint">When the organiser has drawn, open the results link, pick your name and enter your secret code.</p>
@@ -366,7 +368,7 @@ details.remote textarea{margin-top:10px}
   <div id="odShow" hidden>
     <div class="tag">
       <div class="from">You're buying a gift for</div><div class="who" id="odWho"></div>
-      <p class="wishline" id="odWish"></p><p class="tagnote" id="odMsg"></p>
+      <p class="wishline" id="odWish"></p><p class="wishline" id="odDis"></p><p class="tagnote" id="odMsg"></p>
       <div class="meta"><span id="odBud"></span><span id="odDt"></span></div>
     </div>
     <p class="hint">Shh, keep it secret! This hides itself after 30 seconds.</p>
@@ -450,7 +452,8 @@ function renderPeople(){
     <span class="i">${i+1}</span>
     <input data-i="${i}" data-k="n" value="${esc(p.n)}" placeholder="Name" aria-label="Name ${i+1}" maxlength="40" autocomplete="off">
     <button class="lock${p.j?' set':''}" data-lock="${i}" type="button">${p.j?'✓ Code set':'Set secret code'}</button>
-    <input data-i="${i}" data-k="w" value="${esc(p.w)}" placeholder="Wish list (optional)" aria-label="Wish list ${i+1}" maxlength="200">
+    <input data-i="${i}" data-k="w" value="${esc(p.w)}" placeholder="Likes / wish list" aria-label="Likes and wish list ${i+1}" maxlength="200">
+    <input data-i="${i}" data-k="d" value="${esc(p.d||'')}" placeholder="Dislikes or allergies" aria-label="Dislikes or allergies ${i+1}" maxlength="200">
     <button class="x" data-del="${i}" type="button" aria-label="Remove person ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
   renderSelects();
 }
@@ -481,10 +484,10 @@ $('people').addEventListener('click',e=>{
 });
 $('sample').onclick=async()=>{
   if(needCrypto())return;flash('Setting up a sample group…');
-  const demo=[['Aarav','Books, filter coffee'],['Priya','Scented candles'],['Meera','Cosy socks'],['Kabir','Board games']];
+  const demo=[['Aarav','Books, filter coffee','Strong perfume'],['Priya','Scented candles','Chocolate (allergic)'],['Meera','Cosy socks','Anything noisy'],['Kabir','Board games','Mugs']];
   const locks=await Promise.all(demo.map(()=>makeLock('santa-demo')));
   Object.assign(S,{ev:'Sample party',bud:'₹500',dt:'',org:'Aarav',msg:''});fields.forEach(f=>$(f).value=S[f]);
-  S.people=demo.map(([n,w],i)=>({n,w,j:locks[i]}));S.ex=[['Aarav','Priya']];S.result=null;
+  S.people=demo.map(([n,w,d],i)=>({n,w,d,j:locks[i]}));S.ex=[['Aarav','Priya']];S.result=null;
   save();renderPeople();renderEx();renderResults(false);flash('Sample ready. Every code in it is: santa-demo');
 };
 $('add').onclick=()=>{S.people.push({n:'',w:''});save();renderPeople();const ins=$('people').querySelectorAll('input[data-k=n]');ins[ins.length-1].focus()};
@@ -527,14 +530,14 @@ function openTag(entry,meta){
   cur={entry,meta};$('odT').textContent=`${entry.n}, open your tag`;$('odC').value='';$('odE').textContent='';
   $('odAsk').hidden=false;$('odShow').hidden=true;$('openDlg').classList.add('on');$('odC').focus();
 }
-function closeOpen(){clearTimeout(hideT);$('openDlg').classList.remove('on');$('odC').value='';$('odWho').textContent='';$('odWish').textContent='';cur=null}
+function closeOpen(){clearTimeout(hideT);$('openDlg').classList.remove('on');$('odC').value='';$('odWho').textContent='';$('odWish').textContent='';$('odDis').textContent='';cur=null}
 $('odNo').onclick=closeOpen;$('odDone').onclick=closeOpen;
 $('openForm').onsubmit=async e=>{
   e.preventDefault();if(!cur||!$('odShow').hidden)return;
   const go=$('odGo');go.disabled=true;go.textContent='Opening…';$('odE').textContent='';
   try{
     const r=await unseal(cur.entry,$('odC').value),m=cur.meta||{};
-    $('odWho').textContent=r.t;$('odWish').textContent=r.w?`Wish list: ${r.w}`:'';
+    $('odWho').textContent=r.t;$('odWish').textContent=r.w?`Likes: ${r.w}`:'';$('odDis').textContent=r.d?`Avoid: ${r.d}`:'';
     $('odBud').textContent=m.bud?`Budget ${m.bud}`:'';$('odDt').textContent=m.dt?fmtDate(m.dt):'';
     $('odMsg').textContent=m.msg||'';
     $('odAsk').hidden=true;$('odShow').hidden=false;$('odC').value='';
@@ -567,7 +570,7 @@ async function draw(){
   if(!perm){setErr('Santa is stuck: no valid draw works with these exclusions. Remove an exclusion or add more people.',true);return}
   const btn=$('draw');btn.disabled=$('redraw').disabled=true;btn.textContent='Sealing the tags…';
   try{
-    const bytes=ps.map((_,i)=>enc.encode(JSON.stringify({t:ns[perm[i]],w:(ps[perm[i]].w||'').trim()})));
+    const bytes=ps.map((_,i)=>enc.encode(JSON.stringify({t:ns[perm[i]],w:(ps[perm[i]].w||'').trim(),d:(ps[perm[i]].d||'').trim()})));
     const L=Math.ceil(Math.max(...bytes.map(b=>b.length))/64)*64; /* equal length, so size can't hint at a name */
     const p=await Promise.all(ps.map(async(q,i)=>({n:ns[i],k:q.j.k,w:q.j.wp,c:await seal(q.j.k,pad(bytes[i],L))})));
     S.result={e:{ev:S.ev,dt:S.dt,bud:S.bud,org:S.org,msg:S.msg},p};save();renderResults(true);
@@ -609,10 +612,10 @@ $('addJoin').onclick=()=>{
       if(!t.startsWith('SS1-'))throw 0;
       const o=JSON.parse(dec.decode(unb(t.slice(4))));
       if(!o.n||unb(o.k).length!==65||unb(o.wp).length!==76)throw 0;
-      const n=String(o.n).trim().slice(0,40),w=String(o.w||'').slice(0,200);
+      const n=String(o.n).trim().slice(0,40),w=String(o.w||'').slice(0,200),d=String(o.d||'').slice(0,200);
       let p=S.people.find(x=>x.n.trim().toLowerCase()===n.toLowerCase());
       if(!p){p=S.people.find(x=>!x.n.trim()&&!x.w.trim()&&!x.j);if(!p){p={n:'',w:''};S.people.push(p)}}
-      p.n=n;if(w)p.w=w;p.j={k:o.k,wp:o.wp};ok++;
+      p.n=n;if(w)p.w=w;if(d)p.d=d;p.j={k:o.k,wp:o.wp};ok++;
     }catch(x){bad++}
   }
   if(ok){$('joinIn').value='';save();renderPeople()}
@@ -636,11 +639,11 @@ $('csvIn').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   const rows=parseCSV(await file.text());if(!rows.length){flash('That file is empty');return}
   const h=rows[0].map(x=>x.toLowerCase());
-  let ni=h.findIndex(x=>/name/.test(x)),ei=h.findIndex(x=>/mail/.test(x)),wi=h.findIndex(x=>/wish|gift|idea/.test(x));
+  let ni=h.findIndex(x=>/name/.test(x)),ei=h.findIndex(x=>/mail/.test(x)),wi=h.findIndex(x=>/wish|gift|idea|like/.test(x)&&!/dislike/.test(x)),di=h.findIndex(x=>/dislike|avoid|allerg/.test(x));
   const hasHead=ni>-1||wi>-1;
   if(!hasHead){ni=0;ei=rows[0].findIndex(x=>x.includes('@'));wi=rows[0].findIndex((x,i)=>i>0&&i!==ei)}
   if(ni<0)ni=0;
-  const add=rows.slice(hasHead?1:0).map(r=>({n:(r[ni]||'').slice(0,40),w:wi>-1?(r[wi]||'').slice(0,200):''})).filter(p=>p.n);
+  const add=rows.slice(hasHead?1:0).map(r=>({n:(r[ni]||'').slice(0,40),w:wi>-1?(r[wi]||'').slice(0,200):'',d:di>-1?(r[di]||'').slice(0,200):''})).filter(p=>p.n);
   if(!add.length){flash('No people found in that file');return}
   const keep=S.people.filter(p=>p.n.trim()||p.j);
   const seen=new Set(keep.map(p=>p.n.trim().toLowerCase()));
@@ -651,7 +654,7 @@ $('csvIn').addEventListener('change',async e=>{
 const csvCell=v=>/[",;\n\r]/.test(v)||/^[=+\-@]/.test(v)?'"'+String(/^[=+\-@]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"':v;
 $('csvOut').onclick=()=>{
   const list=S.people.filter(p=>p.n.trim());if(!list.length){flash('Add some people first');return}
-  const csv='name,wishlist\n'+list.map(p=>[p.n.trim(),(p.w||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
+  const csv='name,likes,dislikes\n'+list.map(p=>[p.n.trim(),(p.w||'').trim(),(p.d||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
   if(window.claude){copy(csv,'CSV copied. Paste it into a spreadsheet');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download=(S.ev||'secret-santa').trim().replace(/[^\w-]+/g,'-').toLowerCase()+'-participants.csv';
@@ -701,7 +704,7 @@ addEventListener('hashchange',()=>{if(/^#(r=|join$)/.test(location.hash))route()
 $('jGo').onclick=()=>{
   const n=$('jName').value.trim();if(!n){flash('Enter your name first');$('jName').focus();return}
   openCode(`${n}, choose your secret code`,async lock=>{
-    const tok='SS1-'+b64(enc.encode(JSON.stringify({n,w:$('jWish').value.trim(),k:lock.k,wp:lock.wp})));
+    const tok='SS1-'+b64(enc.encode(JSON.stringify({n,w:$('jWish').value.trim(),d:$('jDis').value.trim(),k:lock.k,wp:lock.wp})));
     $('jTok').value=tok;$('jOut').hidden=false;
     $('jWa').href='https://wa.me/?text='+encodeURIComponent(`🎅 My Secret Santa join code:\n${tok}`);
     $('jOut').scrollIntoView({block:'nearest'});

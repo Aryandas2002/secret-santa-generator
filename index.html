@@ -476,8 +476,13 @@ function onCredential(r){
   start();
 }
 async function boot(){
-  try{const c=await (await fetch('/api/config')).json();clientId=c.clientId}catch(e){}
-  if(!clientId){$('signErr').textContent='This site is not set up yet: the organiser needs to add GOOGLE_CLIENT_ID in Vercel.';return}
+  let why='';
+  try{
+    const r=await fetch('/api/config'),t=await r.text();
+    try{clientId=JSON.parse(t).clientId||''}
+    catch(e){why='The server part of this site is not answering (HTTP '+r.status+', '+((r.headers.get('content-type')||'unknown type').split(';')[0])+'). In Vercel, open the latest deployment and check that its Functions list shows api/config.'}
+  }catch(e){why='Could not reach the server part of this site. Check your connection and reload.'}
+  if(!clientId){$('signErr').textContent=why||'This site is not set up yet: GOOGLE_CLIENT_ID is empty. In Vercel, add it under Settings, Environment Variables (tick Production), then redeploy.';return}
   let saved=null;try{saved=sessionStorage.getItem('ss_token')}catch(e){}
   if(saved&&jwtOk(saved)){TOKEN=saved;start()}
   for(let i=0;i<80&&!(window.google&&google.accounts&&google.accounts.id);i++)await new Promise(r=>setTimeout(r,100));

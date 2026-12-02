@@ -32,3 +32,12 @@ Anyone with the results link could try to guess a short code offline, so use lon
 ## Credits
 
 3D illustrations from the [Christmas UI Pack](https://www.figma.com/community/file/1182693674846380423/christmas-ui-pack) by Lina, CC BY 4.0.
+
+## Claude version (`secret-santa-claude.html`)
+
+A second page for groups that all use Claude. It runs as a claude.ai artifact (it needs the `db` and `user` capabilities, so it shows a sign-in message anywhere else) and needs no codes or links:
+
+- The organiser (Editor or Owner on the artifact) uploads the responses CSV in the **Organise** tab and draws straight from it. Columns are matched by their wording (Name, Email, Address, Phone number, surprises, hobby, food and drink, entertainment, "definitely do not want", notes, sizes).
+- Each person (Contributor) just opens the page. They are matched to their row by their account email and see their giftee and all of that person's answers. The database rules stop them reading anyone else's match, the CSV or the pairings.
+- The organiser can see every pairing. If someone has not opened the page yet, their match is delivered when they do (the organiser's page finishes the hand-over).
+- Publish with `user: {scopes: ["profile","email"]}` and these `db` rules: `joined` (read admin, write self; `joined/{self}` read and write interact), `people`, `admin` (admin only), `event` (read view, write admin), `matches` (admin only; `matches/{self}` read and write interact).

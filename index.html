@@ -177,6 +177,9 @@ details.remote textarea{margin-top:10px}
 .tag .tagnote{font-size:13px;color:#6b6150;margin:6px 0 0;overflow-wrap:anywhere}
 .codeform label:first-of-type{margin-top:6px}
 .dlg .bar .link{margin-left:auto}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.mode{font:700 15px "Nunito Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer;transition:background .15s,color .15s}
+.mode:hover{border-color:#fff}.mode[aria-selected=true]{background:#fff;color:#0b3a2b;border-color:#fff}
 </style>
 </head>
 <body>
@@ -190,6 +193,11 @@ details.remote textarea{margin-top:10px}
     <div>
       <h1><img class="hat" src="assets/santa-hat.webp" alt="" onerror="this.remove()">Secret Santa</h1>
       <p id="heroP">Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.</p>
+      <div class="modes" id="modes" role="tablist" aria-label="What do you want to do?">
+        <button class="mode" role="tab" type="button" data-mode="org" aria-selected="true">Organise a draw</button>
+        <button class="mode" role="tab" type="button" data-mode="join" aria-selected="false">Join as a friend</button>
+        <button class="mode" role="tab" type="button" data-mode="guest" aria-selected="false">Open my tag</button>
+      </div>
       <div class="cta" id="cta">
         <a class="btn primary big" href="#generator">Start the draw</a>
         <a class="link light" href="#how">How it works</a>
@@ -225,6 +233,7 @@ details.remote textarea{margin-top:10px}
         <div class="tools">
           <label class="link file">Import CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain" title="CSV columns: name, wishlist (header optional)"></label>
           <button class="link" id="csvOut" type="button">Export CSV</button>
+          <button class="link" id="sample" type="button">Try a sample group</button>
           <button class="link danger" id="clear" type="button">Clear all</button>
         </div>
         <div class="people" id="people"></div>
@@ -261,7 +270,7 @@ details.remote textarea{margin-top:10px}
           <a class="btn primary" id="rwa" target="_blank" rel="noopener" href="#">Share on WhatsApp</a>
         </div>
       </div>
-      <p class="hint" style="margin:0 0 12px">Nobody can see the pairings: not you, not anyone else. They were never shown, saved or sent anywhere. Send everyone the results link; each person picks their name and enters their own secret code. Or pass this phone around and tap <b>Open my tag</b>.</p>
+      <p class="hint" style="margin:0 0 12px">Nobody can see the pairings: not you, not anyone else. They were never shown, saved or sent anywhere. Send everyone the results link; each person picks their name and enters their own secret code. Or pass this phone around and tap <b>Open my tag</b>. Friends can also paste the link into the “Open my tag” tab above.</p>
       <div class="linkbox"><input id="rlink" readonly aria-label="Results link"></div>
       <p class="hint" id="rnote" style="margin:0 0 16px"></p>
       <div class="tags" id="tags"></div>
@@ -274,6 +283,11 @@ details.remote textarea{margin-top:10px}
     <div class="rtitle"><img class="art wave" src="assets/wreath.webp" alt="" onerror="this.remove()"><h2 id="gTitle">Your Secret Santa tag</h2></div>
     <p class="hint" id="gInfo"></p>
     <p class="hint" id="gNote"></p>
+    <div id="gPaste">
+      <label for="gIn">Results link from the organiser</label>
+      <textarea id="gIn" rows="3" placeholder="Paste the results link here" autocomplete="off"></textarea>
+      <div class="bar"><button class="btn primary big" id="gLoad" type="button">Find my tag</button></div>
+    </div>
     <div id="gForm">
       <label for="gName">Who are you?</label>
       <select id="gName"></select>
@@ -465,6 +479,14 @@ $('people').addEventListener('click',e=>{
   if(l){const p=S.people[+l.dataset.lock];if(!p.n.trim()){flash('Enter the name first');return}
     openCode(`${p.n.trim()}, choose your secret code`,async lock=>{p.j=lock;save();renderPeople();flash(`${p.n.trim()} is locked in`)})}
 });
+$('sample').onclick=async()=>{
+  if(needCrypto())return;flash('Setting up a sample group…');
+  const demo=[['Aarav','Books, filter coffee'],['Priya','Scented candles'],['Meera','Cosy socks'],['Kabir','Board games']];
+  const locks=await Promise.all(demo.map(()=>makeLock('santa-demo')));
+  Object.assign(S,{ev:'Sample party',bud:'₹500',dt:'',org:'Aarav',msg:''});fields.forEach(f=>$(f).value=S[f]);
+  S.people=demo.map(([n,w],i)=>({n,w,j:locks[i]}));S.ex=[['Aarav','Priya']];S.result=null;
+  save();renderPeople();renderEx();renderResults(false);flash('Sample ready. Every code in it is: santa-demo');
+};
 $('add').onclick=()=>{S.people.push({n:'',w:''});save();renderPeople();const ins=$('people').querySelectorAll('input[data-k=n]');ins[ins.length-1].focus()};
 $('clear').onclick=()=>{S.people=[{n:'',w:''},{n:'',w:''},{n:'',w:''}];S.ex=[];S.result=null;save();renderPeople();renderEx();renderResults(false)};
 $('addEx').onclick=()=>{const a=$('exA').value,b=$('exB').value;
@@ -630,36 +652,50 @@ const csvCell=v=>/[",;\n\r]/.test(v)||/^[=+\-@]/.test(v)?'"'+String(/^[=+\-@]/.t
 $('csvOut').onclick=()=>{
   const list=S.people.filter(p=>p.n.trim());if(!list.length){flash('Add some people first');return}
   const csv='name,wishlist\n'+list.map(p=>[p.n.trim(),(p.w||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
+  if(window.claude){copy(csv,'CSV copied. Paste it into a spreadsheet');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download=(S.ev||'secret-santa').trim().replace(/[^\w-]+/g,'-').toLowerCase()+'-participants.csv';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);flash('CSV saved');
 };
 
 /* ---- the three views: organiser (default), friend opening a results link, friend joining remotely ---- */
-let G=null;
-function route(){
-  const h=location.hash;let mode='org';G=null;
-  if(h.startsWith('#r=')){mode='guest';try{G=parseBundle(h.slice(3))}catch(e){G=null}}
-  else if(h==='#join')mode='join';
-  $('generator').hidden=$('how').hidden=$('faq').hidden=mode!=='org';
-  $('guest').hidden=mode!=='guest';$('joinview').hidden=mode!=='join';
-  $('navlinks').hidden=mode!=='org';$('cta').hidden=mode!=='org';
-  $('heroP').textContent={org:'Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.',
-    guest:'You have been drawn! Pick your name, enter your secret code and open your private gift tag.',
-    join:'Choose a secret code on your own phone. It seals your match so only you can open it.'}[mode];
-  if(mode==='guest'){
-    const e=G?G.e:{};
-    $('gTitle').textContent=G?(e.ev||'Your Secret Santa tag'):'This link looks incomplete';
-    $('gInfo').textContent=G?[e.bud&&`Budget ${e.bud}`,e.dt&&`Exchange on ${fmtDate(e.dt)}`,e.org&&`Organiser: ${e.org}`].filter(Boolean).join(' · '):'Chat apps sometimes cut long links short. Ask the organiser to send it again.';
-    $('gNote').textContent=G&&e.msg||'';
-    $('gForm').hidden=!G;
-    if(G)$('gName').innerHTML='<option value="">Choose your name…</option>'+G.p.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
-  }
-  if(mode==='org')renderResults(false);
-  if(mode!=='org')scrollTo(0,0);
+let G=null,mode='org';
+const heroText={org:'Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.',
+  guest:'You have been drawn! Pick your name, enter your secret code and open your private gift tag.',
+  join:'Choose a secret code on your own phone. It seals your match so only you can open it.'};
+function renderGuest(){
+  const e=G?G.e:{};
+  $('gTitle').textContent=G?(e.ev||'Your Secret Santa tag'):'Open your tag';
+  $('gInfo').textContent=G?[e.bud&&`Budget ${e.bud}`,e.dt&&`Exchange on ${fmtDate(e.dt)}`,e.org&&`Organiser: ${e.org}`].filter(Boolean).join(' · '):'Paste the results link your organiser sent you.';
+  $('gNote').textContent=G&&e.msg||'';
+  $('gForm').hidden=!G;$('gPaste').hidden=!!G;
+  if(G)$('gName').innerHTML='<option value="">Choose your name…</option>'+G.p.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
 }
+function show(m){
+  mode=m;
+  $('generator').hidden=$('how').hidden=$('faq').hidden=m!=='org';
+  $('guest').hidden=m!=='guest';$('joinview').hidden=m!=='join';
+  $('navlinks').hidden=m!=='org';$('cta').hidden=m!=='org';
+  $('heroP').textContent=heroText[m];
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mode===m)));
+  if(m==='guest')renderGuest();
+  if(m==='org')renderResults(false);
+  if(m!=='org')scrollTo(0,0);
+}
+function route(){
+  const h=location.hash;let m='org';G=null;
+  if(h.startsWith('#r=')){m='guest';try{G=parseBundle(h.slice(3))}catch(e){G=null;flash('That link looks incomplete. Paste the full link instead.')}}
+  else if(h==='#join')m='join';
+  show(m);
+}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)show(b.dataset.mode)});
+$('gLoad').onclick=()=>{
+  const t=$('gIn').value.trim(),i=t.indexOf('#r='),code=i>=0?t.slice(i+3):t;
+  try{G=parseBundle(code)}catch(e){G=null;flash('That link is not valid or was cut short');return}
+  $('gIn').value='';renderGuest();
+};
 $('gOpen').onclick=()=>{const i=$('gName').value;if(i===''){flash('Pick your name first');return}openTag(G.p[+i],G.e)};
-addEventListener('hashchange',()=>{if(/^#(r=|join$)/.test(location.hash)||$('generator').hidden)route()});
+addEventListener('hashchange',()=>{if(/^#(r=|join$)/.test(location.hash))route()});
 
 /* join page */
 $('jGo').onclick=()=>{

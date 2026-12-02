@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Secret Santa Generator</title>
+<title>Secret Santa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -180,27 +180,51 @@ details.remote textarea{margin-top:10px}
 .modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .mode{font:700 15px "Nunito Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer;transition:background .15s,color .15s}
 .mode:hover{border-color:#fff}.mode[aria-selected=true]{background:#fff;color:#0b3a2b;border-color:#fff}
+
+.meName{font-weight:700;opacity:.85;font-size:14px}
+.cardw{max-width:760px;margin:0 auto}
+.lead{font-size:18px;margin:6px 0 0}
+.fld{margin-top:4px}
+.sect{font-size:22px;margin:28px 0 4px;padding-top:22px;border-top:1px solid var(--line)}
+.sect small{font:600 13px "Nunito Sans",sans-serif;color:var(--mute);margin-left:8px}
+.roster{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.roster li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.roster b{font-size:13px}.roster b.ok{color:light-dark(#0f7a4f,#5fd39b)}.roster b.wait{color:var(--mute)}
+.banner{max-width:760px;margin:-96px auto 14px;position:relative;z-index:3;background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;font-weight:700}
+.banner[hidden]{display:none}
+.tag.big{padding:22px 22px 18px 42px}
+.tag .who.big{font-size:34px;margin:2px 0 10px}
+.kv{margin:0 0 6px;display:grid;gap:10px}
+.kv dt{font-size:12px;font-weight:800;color:#6b6150;text-transform:uppercase;letter-spacing:.04em}
+.kv dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.kv .no dt{color:#b01e2d}.kv .no dd{color:#b01e2d;font-weight:700}
+.wait{display:flex;gap:16px;align-items:center}.waitimg{height:84px;width:auto;flex:none}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.mode{font:700 15px "Nunito Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer;transition:background .15s,color .15s}
+.mode:hover{border-color:#fff}.mode[aria-selected=true]{background:#fff;color:#0b3a2b;border-color:#fff}
+.exrow{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) auto}
+.drawrow .err{margin-top:10px}
+.hero{padding-bottom:140px}
+
+.navr{display:flex;gap:14px;align-items:center}
+.gbtn{display:flex;justify-content:center;margin-top:18px;min-height:44px}
+nav .link.light{font-size:14px}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#top"><img class="logoimg" src="assets/logo-gift.webp" alt="" width="30" height="30">Secret Santa</a>
-  <ul id="navlinks"><li><a href="#generator">Generator</a></li><li><a href="#how">How it works</a></li><li><a href="#faq">FAQ</a></li></ul>
+  <span class="navr"><span class="meName" id="meName"></span><button class="link light" id="signOut" type="button" hidden>Sign out</button></span>
 </div></nav>
 
 <header class="hero band" id="top">
-    <div class="wrap">
+  <div class="wrap">
     <div>
       <h1><img class="hat" src="assets/santa-hat.webp" alt="" onerror="this.remove()">Secret Santa</h1>
-      <p id="heroP">Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.</p>
-      <div class="modes" id="modes" role="tablist" aria-label="What do you want to do?">
-        <button class="mode" role="tab" type="button" data-mode="org" aria-selected="true">Organise a draw</button>
-        <button class="mode" role="tab" type="button" data-mode="join" aria-selected="false">Join as a friend</button>
-        <button class="mode" role="tab" type="button" data-mode="guest" aria-selected="false">Open my tag</button>
-      </div>
-      <div class="cta" id="cta">
-        <a class="btn primary big" href="#generator">Start the draw</a>
-        <a class="link light" href="#how">How it works</a>
+      <p id="heroP">Sign in with Google and your match appears here as soon as the organiser draws. Nobody else can see it.</p>
+      <div class="modes" id="modes" role="tablist" aria-label="Sections" hidden>
+        <button class="mode" role="tab" type="button" data-mode="match" aria-selected="true">My match</button>
+        <button class="mode" role="tab" type="button" data-mode="organise" aria-selected="false">Organise</button>
       </div>
     </div>
     <div class="sky"><img class="art sleigh" src="assets/sleigh.webp" alt="" fetchpriority="high" onerror="this.remove()"></div>
@@ -208,421 +232,158 @@ details.remote textarea{margin-top:10px}
 </header>
 
 <main>
-<section class="tool" id="generator">
-  <div class="card"><img class="art holly" src="assets/holly.webp" alt="" loading="lazy" onerror="this.remove()">
-    <div class="steps">
-      <div class="step step-event">
-        <h2><img class="art ico" src="assets/calendar-25.webp" alt="" loading="lazy" onerror="this.remove()">Your celebration</h2>
-        <label for="ev">Event name</label>
-        <input id="ev" placeholder="Office Christmas party">
-        <div class="row2">
-          <div><label for="dt">Exchange date</label><input id="dt" type="date"></div>
-          <div><label for="bud">Budget per gift</label><input id="bud" placeholder="₹500"></div>
-        </div>
-        <label for="org">Organiser</label>
-        <input id="org" placeholder="Your name">
-        <label for="msg">Note for everyone (optional)</label>
-        <textarea id="msg" placeholder="Bring gifts wrapped, no name on the outside!"></textarea>
-      </div>
-      <div class="step">
-        <div class="shead">
-          <h2><img class="art ico wide" src="assets/gingerbread-trio.webp" alt="" loading="lazy" onerror="this.remove()">Participants</h2>
-          <span class="count" id="count">0 people</span>
-        </div>
-        <p class="hint">At least 3 people. Each person sets a secret code that seals their own match. Likes and dislikes help their Santa choose well.</p>
-        <div class="tools">
-          <label class="link file">Import CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain" title="CSV columns: name, wishlist (header optional)"></label>
-          <button class="link" id="csvOut" type="button">Export CSV</button>
-          <button class="link" id="sample" type="button">Try a sample group</button>
-          <button class="link danger" id="clear" type="button">Clear all</button>
-        </div>
-        <div class="people" id="people"></div>
-        <button class="addrow" id="add" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add person</button>
-        <details class="remote"><summary>Friends not in the room? Collect their codes remotely</summary>
-          <p class="hint">Send them the join link. They choose a secret code on their own phone and send you back a join code. It can't reveal anything, so paste it here.</p>
-          <div class="bar"><button class="btn ghost" id="copyJoin" type="button">Copy join link</button></div>
-          <textarea id="joinIn" placeholder="Paste join codes here, one per line" aria-label="Join codes"></textarea>
-          <div class="bar"><button class="btn ghost" id="addJoin" type="button">Add join codes</button></div>
-        </details>
+<p class="banner" id="banner" role="alert" hidden></p>
 
-        <h2 class="sub"><img class="art ico wide" src="assets/hands-canes.webp" alt="" loading="lazy" onerror="this.remove()">Exclusions <small>optional</small></h2>
-        <p class="hint">Stop two people drawing each other, e.g. couples or housemates.</p>
-        <div class="exrow">
-          <select id="exA" aria-label="First person"></select>
-          <span class="arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h13l-4-4M17 16H4l4 4"/></svg></span>
-          <select id="exB" aria-label="Second person"></select>
-          <button class="btn ghost" id="addEx" type="button">Add</button>
-        </div>
-        <div class="ex" id="exList"></div>
-      </div>
+<section class="tool" id="sec-signin">
+  <div class="card cardw"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
+    <div class="rtitle"><img class="art wave" src="assets/wreath.webp" alt="" onerror="this.remove()"><h2>Sign in to see your match</h2></div>
+    <p class="hint">Use the Google account with the same email you gave in the Secret Santa form. That is how we find your match. No name to pick and no link to open.</p>
+    <p class="err" id="signErr" role="alert"></p>
+    <div id="gbtn" class="gbtn"></div>
+  </div>
+</section>
+
+<section class="tool" id="sec-match" hidden>
+  <div class="card cardw"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
+    <div class="rtitle"><img class="art wave" src="assets/santa-wave.webp" alt="" onerror="this.remove()"><h2 id="mTitle">Your Secret Santa match</h2></div>
+    <p class="hint" id="mInfo"></p>
+    <p class="hint" id="mNote"></p>
+    <div id="mBody"><p class="hint">Loading…</p></div>
+  </div>
+</section>
+
+<section class="tool" id="sec-organise" hidden>
+  <div class="card cardw"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
+    <div class="shead"><h2><img class="art ico" src="assets/calendar-25.webp" alt="" onerror="this.remove()">Organise</h2><span class="count" id="oCount">0 people</span></div>
+    <p class="hint">Upload the responses, then draw. You can see every pairing, and each person sees only their own after signing in.</p>
+
+    <h3 class="sect">Event</h3>
+    <label for="o_ev">Event name</label><input id="o_ev" placeholder="Office Christmas party">
+    <div class="row2"><div><label for="o_dt">Exchange date</label><input id="o_dt" type="date"></div><div><label for="o_bud">Budget per gift</label><input id="o_bud" placeholder="₹500"></div></div>
+    <label for="o_org">Organiser</label><input id="o_org" placeholder="Your name">
+    <label for="o_msg">Note for everyone (optional)</label><textarea id="o_msg" placeholder="Bring gifts wrapped, no name on the outside!"></textarea>
+    <div class="bar"><button class="btn ghost" id="saveEv" type="button">Save event details</button></div>
+
+    <h3 class="sect">People</h3>
+    <p class="hint">Upload the responses CSV (Name, Email, Address, and the other questions). Each person is matched to their Google account by <b>email</b>, so use the address they sign in with.</p>
+    <div class="bar"><label class="btn ghost file" id="uploadLbl">Upload responses CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain"></label><button class="link" id="copyHdr" type="button">Copy column headings</button></div>
+    <ul class="roster" id="roster"></ul>
+    <div id="strays"></div>
+
+    <h3 class="sect">Exclusions <small>optional</small></h3>
+    <p class="hint">Stop two people drawing each other, e.g. couples or housemates.</p>
+    <div class="exrow">
+      <select id="exA" aria-label="First person"></select>
+      <span class="arrow">&amp;</span>
+      <select id="exB" aria-label="Second person"></select>
+      <button class="btn ghost" id="addEx" type="button">Add</button>
     </div>
+    <div class="ex" id="exList"></div>
+
     <div class="drawrow">
       <button class="btn primary big" id="draw" type="button">Draw names</button>
-      <div class="errwrap" id="errwrap" hidden><img class="art stuck" src="assets/santa-chimney.webp" alt="" loading="lazy" onerror="this.remove()"><p class="err" id="err" role="alert"></p></div>
-    </div>
-
-    <div id="results" aria-live="polite">
-      <div class="rhead">
-        <div class="rtitle"><img class="art wave" src="assets/santa-wave.webp" alt="" loading="lazy" onerror="this.remove()"><div><h2 id="rtitle">Names drawn and sealed!</h2><p class="hint" id="rsub"></p></div></div>
-        <div class="bar" style="margin:0">
-          <button class="btn ghost" id="redraw" type="button">Draw again</button>
-          <button class="btn ghost" id="copyLink" type="button">Copy results link</button>
-          <a class="btn primary" id="rwa" target="_blank" rel="noopener" href="#">Share on WhatsApp</a>
-        </div>
+      <p class="err" id="drawErr" role="alert"></p>
+      <p class="hint" id="drawStatus"></p>
+      <div id="pairsBox" hidden>
+        <div class="bar"><button class="btn ghost" id="togglePairs" type="button">Show pairings</button></div>
+        <ul class="roster" id="pairs" hidden></ul>
       </div>
-      <p class="hint" style="margin:0 0 12px">Nobody can see the pairings: not you, not anyone else. They were never shown, saved or sent anywhere. Send everyone the results link; each person picks their name and enters their own secret code. Or pass this phone around and tap <b>Open my tag</b>. Friends can also paste the link into the “Open my tag” tab above.</p>
-      <div class="linkbox"><input id="rlink" readonly aria-label="Results link"></div>
-      <p class="hint" id="rnote" style="margin:0 0 16px"></p>
-      <div class="tags" id="tags"></div>
     </div>
   </div>
 </section>
-
-<section class="tool" id="guest" hidden>
-  <div class="card guestcard"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
-    <div class="rtitle"><img class="art wave" src="assets/wreath.webp" alt="" onerror="this.remove()"><h2 id="gTitle">Your Secret Santa tag</h2></div>
-    <p class="hint" id="gInfo"></p>
-    <p class="hint" id="gNote"></p>
-    <div id="gPaste">
-      <label for="gIn">Results link from the organiser</label>
-      <textarea id="gIn" rows="3" placeholder="Paste the results link here" autocomplete="off"></textarea>
-      <div class="bar"><button class="btn primary big" id="gLoad" type="button">Find my tag</button></div>
-    </div>
-    <div id="gForm">
-      <label for="gName">Who are you?</label>
-      <select id="gName"></select>
-      <div class="bar"><button class="btn primary big" id="gOpen" type="button">Open my tag</button></div>
-      <p class="hint">Enter the secret code you chose. Only you can open your tag, and nobody can see who is buying for you.</p>
-    </div>
-  </div>
-</section>
-
-<section class="tool" id="joinview" hidden>
-  <div class="card guestcard"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
-    <div class="rtitle"><img class="art wave" src="assets/wreath.webp" alt="" onerror="this.remove()"><h2>Join the Secret Santa</h2></div>
-    <p class="hint">Pick a secret code. You will need it to open your tag later, and it can't be recovered, so keep it safe.</p>
-    <label for="jName">Your name</label>
-    <input id="jName" maxlength="40" autocomplete="off" placeholder="Exactly as the organiser knows you">
-    <label for="jWish">Things you like (optional)</label>
-    <input id="jWish" maxlength="200" autocomplete="off" placeholder="Books, filter coffee…">
-    <label for="jDis">Dislikes or allergies (optional)</label>
-    <input id="jDis" maxlength="200" autocomplete="off" placeholder="No chocolate, allergic to nuts…">
-    <div class="bar"><button class="btn primary big" id="jGo" type="button">Choose my secret code</button></div>
-    <div id="jOut" class="tokenbox" hidden>
-      <h3 style="font-size:22px;margin:22px 0 6px">Send this join code to the organiser</h3>
-      <p class="hint" style="margin:0 0 10px">It only contains your name, likes, dislikes and a locked key. It can't reveal anything about who you will buy for.</p>
-      <textarea id="jTok" readonly rows="4" aria-label="Your join code"></textarea>
-      <div class="bar"><button class="btn ghost" id="jCopy" type="button">Copy join code</button><a class="btn primary" id="jWa" target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div>
-      <p class="hint">When the organiser has drawn, open the results link, pick your name and enter your secret code.</p>
-    </div>
-  </div>
-</section>
-
-<section class="band sec" id="how"><div class="wrap">
-  <h2>How it works</h2>
-  <div class="how">
-    <div><img class="art howart" src="assets/bell.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Set it up</h3><p>Give your celebration a name, a date and a spending limit so everyone's gifts feel fair.</p></div>
-    <div><img class="art howart" src="assets/stocking.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Add people</h3><p>Type each name and let everyone choose a secret code. Add exclusions for anyone who shouldn't be paired.</p></div>
-    <div><img class="art howart" src="assets/ornament.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Draw</h3><p>The draw is random and respects every exclusion. Nobody draws themselves, and nobody ends up swapping gifts with the person who buys for them.</p></div>
-    <div><img class="art howart" src="assets/hand-gift.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Open your own tag</h3><p>Your match is locked with your code. Only you can open it. Not even the organiser can peek.</p></div>
-  </div>
-</div></section>
-
-<section class="band sec" id="faq" style="padding-top:0"><div class="wrap faqgrid"><div class="faq">
-  <h2 style="margin-bottom:10px">Questions</h2>
-  <details><summary>Can the organiser take part without knowing the results?</summary><p>Yes. Add yourself like everyone else and choose your own secret code. The pairings are sealed the moment they are drawn, so you can't see anyone's match, only your own.</p></details>
-  <details><summary>How is it kept secret?</summary><p>Every match is encrypted in your browser so that only the giver's secret code can open it. The plain pairings are never displayed, saved or sent anywhere. The results link contains only locked data. There is no server and no account.</p></details>
-  <details><summary>What if someone forgets their code?</summary><p>Nobody can recover it, by design. That person sets a new code and you draw again. Everyone then needs the new results link, since the old one still opens the old draw.</p></details>
-  <details><summary>How safe is a short code?</summary><p>Anyone with the results link could try to guess someone's code offline, so use at least 8 characters. The “Suggest one” button makes a strong code. Passphrases of a few random words work well too.</p></details>
-  <details><summary>What happens if the draw is impossible?</summary><p>With too many exclusions there may be no valid pairing. You'll see a message asking you to remove an exclusion or add more people.</p></details>
-  <details><summary>Is my list saved?</summary><p>Names, wish lists and settings are remembered in this browser only. Secret codes are never stored, only the locks made from them.</p></details>
-</div><img class="art snowman" src="assets/snowman.webp" alt="" loading="lazy" onerror="this.remove()"></div></section>
 </main>
 
 <footer class="band"><div class="wrap">
-  <div class="fbrand"><img class="art fart" src="assets/santa-reindeer.webp" alt="" loading="lazy" onerror="this.remove()"><div><a class="logo" href="#top" style="color:#fff">Secret Santa</a><small>Happy gifting. Made for families, friends and offices.</small></div></div>
+  <div class="fbrand"><img class="art fart" src="assets/santa-reindeer.webp" alt="" onerror="this.remove()"><div><a class="logo" href="#top" style="color:#fff">Secret Santa</a><small>Happy gifting. Made for families, friends and offices.</small></div></div>
   <small class="credit">3D illustrations from the <a href="https://www.figma.com/community/file/1182693674846380423/christmas-ui-pack" target="_blank" rel="noopener">Christmas UI Pack</a> by Lina, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</small>
 </div></footer>
 <canvas id="snowfall" aria-hidden="true"></canvas>
-
 <div class="toast" id="toast"></div>
-<div class="dlg" id="codeDlg" role="dialog" aria-modal="true" aria-labelledby="cdT"><form class="card codeform" id="codeForm" autocomplete="off">
-  <h3 id="cdT"></h3>
-  <p class="hint" style="margin:0">Choose a secret code. It locks your match so only you can open it. Nobody can reset it, so keep it safe.</p>
-  <label for="cdA">Secret code (8+ characters)</label>
-  <input id="cdA" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-  <label for="cdB">Repeat the code</label>
-  <input id="cdB" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-  <p class="err" id="cdE" role="alert"></p>
-  <div class="bar"><button class="btn primary" id="cdGo" type="submit">Lock it in</button><button class="btn ghost" id="cdNo" type="button">Cancel</button><button class="link" id="cdSuggest" type="button">Suggest one</button></div>
-</form></div>
 
-<div class="dlg" id="openDlg" role="dialog" aria-modal="true" aria-labelledby="odT"><form class="card" id="openForm" autocomplete="off">
-  <h3 id="odT"></h3>
-  <div id="odAsk">
-    <label for="odC">Your secret code</label>
-    <input id="odC" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p class="err" id="odE" role="alert"></p>
-    <div class="bar"><button class="btn primary" id="odGo" type="submit">Open tag</button><button class="btn ghost" id="odNo" type="button">Cancel</button></div>
-  </div>
-  <div id="odShow" hidden>
-    <div class="tag">
-      <div class="from">You're buying a gift for</div><div class="who" id="odWho"></div>
-      <p class="wishline" id="odWish"></p><p class="wishline" id="odDis"></p><p class="tagnote" id="odMsg"></p>
-      <div class="meta"><span id="odBud"></span><span id="odDt"></span></div>
-    </div>
-    <p class="hint">Shh, keep it secret! This hides itself after 30 seconds.</p>
-    <div class="bar"><button class="btn gold" id="odDone" type="button">Hide it</button></div>
-  </div>
-</form></div>
-
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 {
-/* HOW THE GATEKEEPING WORKS
-   - Each person picks a secret code. In the browser it becomes a P-256 key pair; the private half is locked
-     with the code (PBKDF2-SHA256 + AES-GCM) and the public half is shared.
-   - The draw happens in memory. Each match is encrypted to the giver's public key and the plain pairings are
-     thrown away. They are never rendered, stored or sent anywhere.
-   - The results link holds only ciphertext. Only the right code opens the right tag. */
+/* Signed-in Secret Santa. Google tells us who you are (an ID token), the API checks it, and the API only
+   ever returns your own match. The organiser (ADMIN_EMAILS) can also upload the CSV, draw and see pairings. */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const enc=new TextEncoder(),dec=new TextDecoder(),subtle=window.crypto&&crypto.subtle;
-const ITER=600000,CURVE={name:'ECDH',namedCurve:'P-256'};
+const normEmail=e=>String(e||'').trim().toLowerCase();
+const okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
-/* ---- byte helpers ---- */
-const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-const unb=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
-const cat=(...a)=>{const o=new Uint8Array(a.reduce((t,x)=>t+x.length,0));let k=0;for(const x of a){o.set(x,k);k+=x.length}return o};
-const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
-const rint=n=>{const m=Math.floor(2**32/n)*n;let x;do{x=crypto.getRandomValues(new Uint32Array(1))[0]}while(x>=m);return x%n};
-const pad=(b,L)=>{const o=new Uint8Array(L).fill(32);o.set(b);return o};
+/* the responses sheet: column headings are matched by wording, so the export can be uploaded as it is */
+const FIELDS=[
+ {k:'name',s:'Name',re:/^\s*name\b/},
+ {k:'email',s:'Email',re:/e-?mail/},
+ {k:'address',s:'Address',re:/address/},
+ {k:'phone',s:'Phone number',re:/phone/},
+ {k:'surprise',s:'Likes surprises?',re:/surprise/},
+ {k:'hobby',s:'Top hobby',re:/hobby/},
+ {k:'food',s:'Favourite food and drink',re:/food/},
+ {k:'fun',s:'Favourite entertainment',re:/entertainment/},
+ {k:'never',s:'Definitely does NOT want',re:/definitely|do not want/,warn:1},
+ {k:'notes',s:'Notes for their Santa',re:/additional|notes/},
+ {k:'sizes',s:'T-shirt, shoe and bottom size',re:/t-?shirt|shoe|size/}
+];
+const HEADINGS=['Name','Email','Address (please be exact so your gift can be delivered!)','Phone number','Do you like surprises?','What would you say is your top hobby or favourite thing to do?','What is your favourite food and drink? Be a bit specific :)','What is your favourite form of entertainment? (Get specific. Name the author / TV show / singer / movie / sports team you can’t get enough of)','Is there anything you DEFINITELY do not want from your Santa?','Any additional notes to help your Santa (or a message you’d like to send them)','T-shirt, shoe and bottom size, if needed'];
 
-/* ---- crypto ---- */
-const aesFrom=async bits=>subtle.importKey('raw',await subtle.digest('SHA-256',bits),'AES-GCM',false,['encrypt','decrypt']);
-async function codeKey(code,salt){
-  const k=await subtle.importKey('raw',enc.encode(code.normalize('NFKC')),'PBKDF2',false,['deriveKey']);
-  return subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-}
-/* a person's lock: public key + private key sealed by their code */
-async function makeLock(code){
-  const kp=await subtle.generateKey(CURVE,true,['deriveBits']);
-  const pub=new Uint8Array(await subtle.exportKey('raw',kp.publicKey));
-  const d=unb((await subtle.exportKey('jwk',kp.privateKey)).d);
-  const salt=rnd(16),iv=rnd(12);
-  const ct=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},await codeKey(code,salt),d));
-  return{k:b64(pub),wp:b64(cat(salt,iv,ct))};
-}
-async function seal(pubB64,plain){
-  const pub=await subtle.importKey('raw',unb(pubB64),CURVE,false,[]);
-  const eph=await subtle.generateKey(CURVE,true,['deriveBits']);
-  const ephPub=new Uint8Array(await subtle.exportKey('raw',eph.publicKey));
-  const key=await aesFrom(await subtle.deriveBits({name:'ECDH',public:pub},eph.privateKey,256));
-  const iv=rnd(12);
-  return b64(cat(ephPub,iv,new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},key,plain))));
-}
-async function unseal(x,code){
-  const w=unb(x.w),pk=unb(x.k);
-  const d=await subtle.decrypt({name:'AES-GCM',iv:w.slice(16,28)},await codeKey(code,w.slice(0,16)),w.slice(28)); /* throws on a wrong code */
-  const priv=await subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:b64(pk.slice(1,33)),y:b64(pk.slice(33,65)),d:b64(d),ext:true},CURVE,false,['deriveBits']);
-  const c=unb(x.c),eph=await subtle.importKey('raw',c.slice(0,65),CURVE,false,[]);
-  const key=await aesFrom(await subtle.deriveBits({name:'ECDH',public:eph},priv,256));
-  return JSON.parse(dec.decode(await subtle.decrypt({name:'AES-GCM',iv:c.slice(65,77)},key,c.slice(77))));
-}
+let TOKEN=null,ME=null,ADM=null,tab='match',showPairs=false,evFilled=false,pollT=null,clientId='';
+const heroText={signin:'Sign in with Google and your match appears here as soon as the organiser draws. Nobody else can see it.',
+  match:'Your match appears here as soon as the organiser draws. Nobody else can see it.',
+  organise:'Upload the responses, then draw. You can see every pairing, and each person sees only their own.'};
+let tt;function flash(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2800)}
+function banner(t){$('banner').textContent=t;$('banner').hidden=!t}
 
-/* ---- state ---- */
-const fields=['ev','dt','bud','org','msg'];
-let S={ev:'',dt:'',bud:'',org:'',msg:'',people:[{n:'',w:''},{n:'',w:''},{n:'',w:''}],ex:[],result:null};
-try{
-  const v=JSON.parse(localStorage.getItem('ss-v3'));
-  if(v&&v.people)S=Object.assign(S,v);
-  else{const o=JSON.parse(localStorage.getItem('ss-v2')); /* old version: keep names, never the plain-text pairings */
-    if(o&&o.people){fields.forEach(f=>S[f]=o[f]||'');S.people=o.people.map(p=>({n:p.n||'',w:p.w||''}));S.ex=o.ex||[]}}
-  localStorage.removeItem('ss-v2');
-}catch(e){}
-const save=()=>{try{localStorage.setItem('ss-v3',JSON.stringify(S))}catch(e){}};
-const fmtDate=d=>new Date(d+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
-const baseUrl=()=>location.href.split('#')[0];
-const needCrypto=()=>{if(subtle)return false;flash('This browser blocks encryption here. Open the page over https.');return true};
-fields.forEach(f=>{$(f).value=S[f]||'';$(f).addEventListener('input',()=>{S[f]=$(f).value;save()})});
+/* ---- talking to the API ---- */
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:Object.assign({Authorization:'Bearer '+TOKEN},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  if(r.status===401){signedOut('Your sign-in expired. Please sign in again.');throw new Error('auth')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');
+  return j;
+}
+const jwtOk=t=>{try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return p.exp*1000>Date.now()+60000}catch(e){return false}};
 
-/* ---- participants ---- */
-const names=()=>S.people.map(p=>p.n.trim()).filter(Boolean);
-function renderPeople(){
-  $('people').innerHTML=S.people.map((p,i)=>`<div class="person">
-    <span class="i">${i+1}</span>
-    <input data-i="${i}" data-k="n" value="${esc(p.n)}" placeholder="Name" aria-label="Name ${i+1}" maxlength="40" autocomplete="off">
-    <button class="lock${p.j?' set':''}" data-lock="${i}" type="button">${p.j?'✓ Code set':'Set secret code'}</button>
-    <input data-i="${i}" data-k="w" value="${esc(p.w)}" placeholder="Likes / wish list" aria-label="Likes and wish list ${i+1}" maxlength="200">
-    <input data-i="${i}" data-k="d" value="${esc(p.d||'')}" placeholder="Dislikes or allergies" aria-label="Dislikes or allergies ${i+1}" maxlength="200">
-    <button class="x" data-del="${i}" type="button" aria-label="Remove person ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
-  renderSelects();
+/* ---- views ---- */
+function setTab(t){
+  if(t==='organise'&&!(ME&&ME.isAdmin))t='match';
+  tab=t;
+  $('sec-signin').hidden=true;$('sec-match').hidden=t!=='match';$('sec-organise').hidden=t!=='organise';
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mode===t)));
+  $('heroP').textContent=heroText[t];
+  if(t==='organise')loadAdmin();
 }
-function updCount(){
-  const ps=S.people.filter(p=>p.n.trim()),n=ps.length,l=ps.filter(p=>p.j).length,c=$('count');
-  c.textContent=`${n} ${n===1?'person':'people'}`+(n?` · ${l} locked`:'');c.classList.toggle('ready',n>=3&&l===n);
-  $('draw').textContent=n>=3?`Draw names for ${n} people`:`Add ${3-n} more ${3-n===1?'name':'names'} to draw`;
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)setTab(b.dataset.mode)});
+function signedOut(msg){
+  TOKEN=null;ME=null;ADM=null;clearInterval(pollT);try{sessionStorage.removeItem('ss_token')}catch(e){}
+  $('sec-signin').hidden=false;$('sec-match').hidden=true;$('sec-organise').hidden=true;$('modes').hidden=true;$('signOut').hidden=true;$('meName').textContent='';
+  $('signErr').textContent=msg||'';$('heroP').textContent=heroText.signin;
 }
-function renderSelects(){updCount();
-  const o='<option value="">Choose…</option>'+names().map(n=>`<option>${esc(n)}</option>`).join('');
-  const a=$('exA').value,b=$('exB').value;$('exA').innerHTML=o;$('exB').innerHTML=o;$('exA').value=a;$('exB').value=b;
-}
-function renderEx(){
-  $('exList').innerHTML=S.ex.map((e,i)=>`<span>${esc(e[0])} &amp; ${esc(e[1])}<button data-x="${i}" type="button" aria-label="Remove exclusion"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>`).join('');
-}
-$('people').addEventListener('input',e=>{
-  const t=e.target;if(t.dataset.i==null)return;const p=S.people[t.dataset.i];p[t.dataset.k]=t.value;
-  if(t.dataset.k==='n'){ /* the lock is tied to the name, so a new name needs a new code */
-    if(p.j){delete p.j;const b=t.closest('.person').querySelector('.lock');b.classList.remove('set');b.textContent='Set secret code'}
-    renderSelects()}
-  save()});
-$('people').addEventListener('click',e=>{
-  const d=e.target.closest('[data-del]');
-  if(d){S.people.splice(+d.dataset.del,1);if(!S.people.length)S.people.push({n:'',w:''});save();renderPeople();return}
-  const l=e.target.closest('[data-lock]');
-  if(l){const p=S.people[+l.dataset.lock];if(!p.n.trim()){flash('Enter the name first');return}
-    openCode(`${p.n.trim()}, choose your secret code`,async lock=>{p.j=lock;save();renderPeople();flash(`${p.n.trim()} is locked in`)})}
-});
-$('sample').onclick=async()=>{
-  if(needCrypto())return;flash('Setting up a sample group…');
-  const demo=[['Aarav','Books, filter coffee','Strong perfume'],['Priya','Scented candles','Chocolate (allergic)'],['Meera','Cosy socks','Anything noisy'],['Kabir','Board games','Mugs']];
-  const locks=await Promise.all(demo.map(()=>makeLock('santa-demo')));
-  Object.assign(S,{ev:'Sample party',bud:'₹500',dt:'',org:'Aarav',msg:''});fields.forEach(f=>$(f).value=S[f]);
-  S.people=demo.map(([n,w,d],i)=>({n,w,d,j:locks[i]}));S.ex=[['Aarav','Priya']];S.result=null;
-  save();renderPeople();renderEx();renderResults(false);flash('Sample ready. Every code in it is: santa-demo');
-};
-$('add').onclick=()=>{S.people.push({n:'',w:''});save();renderPeople();const ins=$('people').querySelectorAll('input[data-k=n]');ins[ins.length-1].focus()};
-$('clear').onclick=()=>{S.people=[{n:'',w:''},{n:'',w:''},{n:'',w:''}];S.ex=[];S.result=null;save();renderPeople();renderEx();renderResults(false)};
-$('addEx').onclick=()=>{const a=$('exA').value,b=$('exB').value;
-  if(!a||!b||a===b){flash('Pick two different people');return}
-  if(S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))){flash('Already excluded');return}
-  S.ex.push([a,b]);save();renderEx()};
-$('exList').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;S.ex.splice(+x.dataset.x,1);save();renderEx()});
+$('signOut').onclick=()=>{try{window.google&&google.accounts.id.disableAutoSelect()}catch(e){}signedOut('')};
 
-/* ---- secret code dialog (used in person, and on the remote join page) ---- */
-let cdDone=null;
-const CODE_CHARS='abcdefghjkmnpqrstuvwxyz23456789';
-function openCode(title,done){
-  if(needCrypto())return;
-  cdDone=done;$('cdT').textContent=title;$('cdA').value=$('cdB').value='';$('cdE').textContent='';
-  $('cdA').type=$('cdB').type='password';$('codeDlg').classList.add('on');$('cdA').focus();
+function evLine(){
+  const e=(ME&&ME.event)||{};
+  return[e.bud&&`Budget ${e.bud}`,e.dt&&`Exchange on ${new Date(e.dt+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}`,e.org&&`Organiser: ${e.org}`].filter(Boolean).join(' · ');
 }
-function closeCode(){$('codeDlg').classList.remove('on');$('cdA').value=$('cdB').value='';$('cdA').type=$('cdB').type='password';cdDone=null}
-$('cdNo').onclick=closeCode;
-$('cdSuggest').onclick=()=>{
-  const g=()=>Array.from({length:4},()=>CODE_CHARS[rint(CODE_CHARS.length)]).join(''),c=`${g()}-${g()}-${g()}`;
-  $('cdA').value=$('cdB').value=c;$('cdA').type=$('cdB').type='text';$('cdE').textContent='';
-  flash('Remember this code: you will need it to open your tag');
-};
-$('codeForm').onsubmit=async e=>{
-  e.preventDefault();const a=$('cdA').value,b=$('cdB').value,err=t=>{$('cdE').textContent=t};
-  if([...a].length<8){err('Use at least 8 characters. A few random words or the suggested code are best.');return}
-  if(a!==b){err('The two codes do not match.');return}
-  const go=$('cdGo');go.disabled=true;go.textContent='Locking…';err('');
-  try{const lock=await makeLock(a),done=cdDone;closeCode();await done(lock)}
-  catch(x){err('Could not create the lock in this browser.')}
-  finally{go.disabled=false;go.textContent='Lock it in'}
-};
-
-/* ---- opening a tag (organiser's phone passed around, or a friend on the results link) ---- */
-let cur=null,hideT;
-function openTag(entry,meta){
-  if(needCrypto())return;
-  cur={entry,meta};$('odT').textContent=`${entry.n}, open your tag`;$('odC').value='';$('odE').textContent='';
-  $('odAsk').hidden=false;$('odShow').hidden=true;$('openDlg').classList.add('on');$('odC').focus();
-}
-function closeOpen(){clearTimeout(hideT);$('openDlg').classList.remove('on');$('odC').value='';$('odWho').textContent='';$('odWish').textContent='';$('odDis').textContent='';cur=null}
-$('odNo').onclick=closeOpen;$('odDone').onclick=closeOpen;
-$('openForm').onsubmit=async e=>{
-  e.preventDefault();if(!cur||!$('odShow').hidden)return;
-  const go=$('odGo');go.disabled=true;go.textContent='Opening…';$('odE').textContent='';
-  try{
-    const r=await unseal(cur.entry,$('odC').value),m=cur.meta||{};
-    $('odWho').textContent=r.t;$('odWish').textContent=r.w?`Likes: ${r.w}`:'';$('odDis').textContent=r.d?`Avoid: ${r.d}`:'';
-    $('odBud').textContent=m.bud?`Budget ${m.bud}`:'';$('odDt').textContent=m.dt?fmtDate(m.dt):'';
-    $('odMsg').textContent=m.msg||'';
-    $('odAsk').hidden=true;$('odShow').hidden=false;$('odC').value='';
-    clearTimeout(hideT);hideT=setTimeout(closeOpen,30000);$('odDone').focus();
-  }catch(x){$('odE').textContent='That code did not open this tag. Check the name and the code, then try again.'}
-  finally{go.disabled=false;go.textContent='Open tag'}
-};
-
-/* ---- the draw ---- */
-function setErr(t,stuck){$('err').textContent=t;$('errwrap').hidden=!t;$('errwrap').classList.toggle('isstuck',!!stuck)}
-function pairing(ns){
-  const bad=(a,b)=>a===b||S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a)),n=ns.length;
-  for(let t=0;t<20000;t++){
-    const p=ns.map((_,i)=>i);for(let i=n-1;i>0;i--){const j=rint(i+1);[p[i],p[j]]=[p[j],p[i]]}
-    /* nobody draws themselves, nobody gets an exclusion, and no two people draw each other
-       (that would let them work out who is their Santa) */
-    if(p.every((g,i)=>g!==i&&!bad(ns[i],ns[g])&&p[g]!==i))return p;
+function renderMatch(){
+  const e=ME.event||{};
+  $('mTitle').textContent=e.ev||'Your Secret Santa match';
+  $('mInfo').textContent=evLine();$('mNote').textContent=e.msg||'';
+  let h='';
+  if(ME.match){
+    const f=ME.match;
+    h=`<div class="tag big"><div class="from">You're buying a gift for</div><div class="who big">${esc(f.name)}</div>
+      <dl class="kv">${FIELDS.filter(x=>x.k!=='name'&&f[x.k]).map(x=>`<div class="${x.warn?'no':''}"><dt>${esc(x.s)}</dt><dd>${esc(f[x.k])}</dd></div>`).join('')}</dl>
+      <div class="meta"><span>${esc(e.bud?'Budget '+e.bud:'')}</span><span>Shh, keep it secret!</span></div></div>
+      <p class="hint">Only you (and the organiser) can see this. If the organiser draws again, this page updates by itself.</p>`;
+  }else if(!ME.inCsv){
+    h=`<p class="lead">You're signed in as ${esc(ME.email)}.</p><p class="hint">That email is not on the Secret Santa list. If you used a different email in the form, sign out and sign in with that one, or ask the organiser to add you.</p>`;
+  }else{
+    h=`<div class="wait"><img class="art waitimg" src="assets/ornament.webp" alt="" onerror="this.remove()"><div><p class="lead">You're in. Waiting for the draw.</p><p class="hint">Signed in as ${esc(ME.email)}. This page shows your match the moment the organiser draws.</p></div></div>`;
   }
-  return null;
+  $('mBody').innerHTML=h;
 }
-async function draw(){
-  if(needCrypto())return;setErr('');
-  const ps=S.people.filter(p=>p.n.trim()),ns=ps.map(p=>p.n.trim());
-  if(ns.length<3){setErr('Add at least 3 names to draw.');return}
-  const dup=ns.find((n,i)=>ns.findIndex(m=>m.toLowerCase()===n.toLowerCase())!==i);
-  if(dup){setErr(`“${dup}” appears twice. Add a surname or initial to tell them apart.`);return}
-  const miss=ps.filter(p=>!p.j);
-  if(miss.length){setErr(`${miss.map(p=>p.n.trim()).join(', ')} still ${miss.length>1?'need':'needs'} a secret code. Tap “Set secret code” next to ${miss.length>1?'their names':'the name'}.`);return}
-  const perm=pairing(ns);
-  if(!perm){setErr('Santa is stuck: no valid draw works with these exclusions. Remove an exclusion or add more people.',true);return}
-  const btn=$('draw');btn.disabled=$('redraw').disabled=true;btn.textContent='Sealing the tags…';
-  try{
-    const bytes=ps.map((_,i)=>enc.encode(JSON.stringify({t:ns[perm[i]],w:(ps[perm[i]].w||'').trim(),d:(ps[perm[i]].d||'').trim()})));
-    const L=Math.ceil(Math.max(...bytes.map(b=>b.length))/64)*64; /* equal length, so size can't hint at a name */
-    const p=await Promise.all(ps.map(async(q,i)=>({n:ns[i],k:q.j.k,w:q.j.wp,c:await seal(q.j.k,pad(bytes[i],L))})));
-    S.result={e:{ev:S.ev,dt:S.dt,bud:S.bud,org:S.org,msg:S.msg},p};save();renderResults(true);
-  }catch(x){setErr('Sealing failed in this browser. Try again.')}
-  finally{btn.disabled=$('redraw').disabled=false;updCount()}
-}
-function buildBundle(R){return[b64(enc.encode(JSON.stringify(R.e))),...R.p.map(x=>[b64(enc.encode(x.n)),x.k,x.w,x.c].join('.'))].join('~')}
-function parseBundle(s){
-  const parts=s.split('~'),e=JSON.parse(dec.decode(unb(parts[0])));
-  const p=parts.slice(1).map(x=>{const[n,k,w,c]=x.split('.');if(!n||!k||!w||!c)throw 0;return{n:dec.decode(unb(n)),k,w,c}});
-  if(p.length<3)throw 0;return{e,p};
-}
-const shareLink=()=>baseUrl()+'#r='+buildBundle(S.result);
-function renderResults(anim){
-  const R=S.result;$('results').style.display=R?'block':'none';if(!R)return;
-  $('rtitle').textContent=R.e.ev?`${R.e.ev}: sealed!`:'Names drawn and sealed!';
-  $('rsub').textContent=`${R.p.length} people`+(R.e.bud?` · budget ${R.e.bud}`:'');
-  const link=shareLink();$('rlink').value=link;
-  const msg=`🎅 Secret Santa${R.e.ev?': '+R.e.ev:''}\nOpen the link, pick your name and enter your secret code to see who you're buying for.\n${link}`;
-  $('rwa').href='https://wa.me/?text='+encodeURIComponent(msg);
-  $('rnote').textContent=location.protocol==='file:'?'This page is open from a file, so the link only works on this computer. Host the page (e.g. GitHub Pages) to share it.':'';
-  $('tags').innerHTML=R.p.map((x,i)=>`<div class="tag${anim?' new':''}" style="animation-delay:${i*60}ms">
-    <div class="from">Secret Santa</div><div class="who">${esc(x.n)}</div>
-    <div class="secret sealed"><span class="wish">Match sealed 🔒</span></div>
-    <div class="bar"><button class="btn ghost" data-open="${i}" type="button">Open my tag</button></div></div>`).join('');
-  if(anim)$('results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
-}
-$('tags').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o&&S.result)openTag(S.result.p[+o.dataset.open],S.result.e)});
-$('draw').onclick=draw;$('redraw').onclick=draw;
-$('copyLink').onclick=()=>copy(shareLink(),'Results link copied');
-$('rlink').addEventListener('focus',e=>e.target.select());
 
-/* ---- remote friends: they make their own lock on the join page and send back a join code ---- */
-$('copyJoin').onclick=()=>copy(baseUrl()+'#join','Join link copied');
-$('addJoin').onclick=()=>{
-  const toks=$('joinIn').value.split(/\s+/).filter(Boolean);let ok=0,bad=0;
-  for(const t of toks){
-    try{
-      if(!t.startsWith('SS1-'))throw 0;
-      const o=JSON.parse(dec.decode(unb(t.slice(4))));
-      if(!o.n||unb(o.k).length!==65||unb(o.wp).length!==76)throw 0;
-      const n=String(o.n).trim().slice(0,40),w=String(o.w||'').slice(0,200),d=String(o.d||'').slice(0,200);
-      let p=S.people.find(x=>x.n.trim().toLowerCase()===n.toLowerCase());
-      if(!p){p=S.people.find(x=>!x.n.trim()&&!x.w.trim()&&!x.j);if(!p){p={n:'',w:''};S.people.push(p)}}
-      p.n=n;if(w)p.w=w;if(d)p.d=d;p.j={k:o.k,wp:o.wp};ok++;
-    }catch(x){bad++}
-  }
-  if(ok){$('joinIn').value='';save();renderPeople()}
-  flash(ok||bad?`Added ${ok} join code${ok===1?'':'s'}`+(bad?` · ${bad} not valid`:''):'Paste a join code first');
-};
-
-/* ---- CSV (names and wish lists only: no codes ever leave the browser) ---- */
+/* ---- organiser ---- */
 function parseCSV(txt){
   const rows=[];let r=[],f='',q=false;
   txt=txt.replace(/^﻿/,'');
@@ -637,88 +398,96 @@ function parseCSV(txt){
 }
 $('csvIn').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  const rows=parseCSV(await file.text());if(!rows.length){flash('That file is empty');return}
-  const h=rows[0].map(x=>x.toLowerCase());
-  let ni=h.findIndex(x=>/name/.test(x)),ei=h.findIndex(x=>/mail/.test(x)),wi=h.findIndex(x=>/wish|gift|idea|like/.test(x)&&!/dislike/.test(x)),di=h.findIndex(x=>/dislike|avoid|allerg/.test(x));
-  const hasHead=ni>-1||wi>-1;
-  if(!hasHead){ni=0;ei=rows[0].findIndex(x=>x.includes('@'));wi=rows[0].findIndex((x,i)=>i>0&&i!==ei)}
-  if(ni<0)ni=0;
-  const add=rows.slice(hasHead?1:0).map(r=>({n:(r[ni]||'').slice(0,40),w:wi>-1?(r[wi]||'').slice(0,200):'',d:di>-1?(r[di]||'').slice(0,200):''})).filter(p=>p.n);
-  if(!add.length){flash('No people found in that file');return}
-  const keep=S.people.filter(p=>p.n.trim()||p.j);
-  const seen=new Set(keep.map(p=>p.n.trim().toLowerCase()));
-  let n=0;for(const p of add){const k=p.n.trim().toLowerCase();if(seen.has(k))continue;seen.add(k);keep.push(p);n++}
-  S.people=keep.length?keep:[{n:'',w:''}];save();renderPeople();
-  flash(`Imported ${n} ${n===1?'person':'people'}. Everyone still needs to set a secret code`);
+  const rows=parseCSV(await file.text());if(rows.length<2){flash('That file has no rows');return}
+  const col={};rows[0].forEach((h,i)=>{const hl=h.toLowerCase();const f=FIELDS.find(x=>!(x.k in col)&&x.re.test(hl));if(f)col[f.k]=i});
+  if(col.name==null||col.email==null){flash('The file needs “Name” and “Email” columns');return}
+  const people=rows.slice(1).map(r=>{const o={};FIELDS.forEach(f=>{if(col[f.k]!=null&&r[col[f.k]])o[f.k]=r[col[f.k]].slice(0,600)});return o});
+  banner('');$('uploadLbl').classList.add('busy');
+  try{
+    const j=await api('/api/admin',{action:'upload',people});
+    ADM=j;renderOrganise();
+    flash(`Imported ${j.imported} ${j.imported===1?'person':'people'}`+(j.skipped?` · ${j.skipped} row${j.skipped>1?'s':''} skipped`:''));
+  }catch(er){if(er.message!=='auth')banner(er.message)}finally{$('uploadLbl').classList.remove('busy')}
 });
-const csvCell=v=>/[",;\n\r]/.test(v)||/^[=+\-@]/.test(v)?'"'+String(/^[=+\-@]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"':v;
-$('csvOut').onclick=()=>{
-  const list=S.people.filter(p=>p.n.trim());if(!list.length){flash('Add some people first');return}
-  const csv='name,likes,dislikes\n'+list.map(p=>[p.n.trim(),(p.w||'').trim(),(p.d||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
-  if(window.claude){copy(csv,'CSV copied. Paste it into a spreadsheet');return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=(S.ev||'secret-santa').trim().replace(/[^\w-]+/g,'-').toLowerCase()+'-participants.csv';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);flash('CSV saved');
+$('copyHdr').onclick=async()=>{try{await navigator.clipboard.writeText(HEADINGS.map(h=>/[",]/.test(h)?'"'+h.replace(/"/g,'""')+'"':h).join(','));flash('Column headings copied')}catch(e){flash('Copy was blocked')}};
+
+async function loadAdmin(){
+  if(!ME||!ME.isAdmin)return;
+  try{ADM=await api('/api/admin');renderOrganise()}catch(e){if(e.message!=='auth')banner(e.message)}
+}
+function renderOrganise(){
+  if(!ADM)return;
+  const ps=ADM.people,drawn=!!ADM.draw,opened=ps.filter(p=>p.opened).length;
+  if(!evFilled){evFilled=true;const e=ADM.event||{};$('o_ev').value=e.ev||'';$('o_dt').value=e.dt||'';$('o_bud').value=e.bud||'';$('o_org').value=e.org||'';$('o_msg').value=e.msg||''}
+  $('oCount').textContent=`${ps.length} ${ps.length===1?'person':'people'} · ${opened} signed in`;
+  $('oCount').classList.toggle('ready',ps.length>=3);
+  $('roster').innerHTML=ps.length?ps.map(p=>`<li><span>${esc(p.name)} <small>${esc(p.email)}</small></span><b class="${p.opened?'ok':'wait'}">${p.opened?'✓ signed in':'not signed in yet'}</b></li>`).join(''):'<li class="hint">No one yet. Upload the responses CSV.</li>';
+  $('strays').innerHTML=ADM.strays.length?`<p class="hint">Signed in but not in your CSV: ${ADM.strays.map(esc).join(', ')}. They will not get a match unless you add them.</p>`:'';
+  const opt='<option value="">Choose…</option>'+ps.map(p=>`<option value="${esc(p.email)}">${esc(p.name)}</option>`).join('');
+  const a=$('exA').value,b=$('exB').value;$('exA').innerHTML=opt;$('exB').innerHTML=opt;$('exA').value=a;$('exB').value=b;
+  const nm=m=>{const p=ps.find(x=>x.email===m);return p?p.name:'Someone'};
+  $('exList').innerHTML=ADM.ex.map((e,i)=>`<span>${esc(nm(e[0]))} &amp; ${esc(nm(e[1]))}<button data-x="${i}" type="button" aria-label="Remove exclusion">×</button></span>`).join('');
+  $('draw').textContent=drawn?'Draw again':(ps.length>=3?`Draw names for ${ps.length} people`:`Need ${Math.max(0,3-ps.length)} more ${3-ps.length===1?'person':'people'} in the CSV`);
+  $('drawStatus').textContent=drawn?`Drawn ${new Date(ADM.draw.at).toLocaleString()}. Everyone sees their match as soon as they sign in.`:'Not drawn yet.';
+  $('pairsBox').hidden=!drawn;
+  $('togglePairs').textContent=showPairs?'Hide pairings':'Show pairings';
+  $('pairs').hidden=!showPairs;
+  $('pairs').innerHTML=showPairs?ADM.pairs.map(x=>`<li><span>${esc(x.giver)}</span><b>→ ${esc(x.giftee)}</b></li>`).join(''):'';
+}
+$('togglePairs').onclick=()=>{showPairs=!showPairs;renderOrganise()};
+async function act(body,ok){
+  banner('');
+  try{ADM=await api('/api/admin',body);renderOrganise();if(ok)flash(ok);return true}
+  catch(e){if(e.message!=='auth')banner(e.message);return false}
+}
+$('saveEv').onclick=async()=>{
+  const ok=await act({action:'saveEvent',event:{ev:$('o_ev').value,dt:$('o_dt').value,bud:$('o_bud').value,org:$('o_org').value,msg:$('o_msg').value}},'Event details saved');
+  if(ok)refreshMe();
+};
+$('addEx').onclick=()=>{
+  const a=$('exA').value,b=$('exB').value;
+  if(!a||!b||a===b){flash('Pick two different people');return}
+  if(ADM.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))){flash('Already excluded');return}
+  act({action:'saveExclusions',ex:[...ADM.ex,[a,b]]});
+};
+$('exList').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x)act({action:'saveExclusions',ex:ADM.ex.filter((_,i)=>i!==+x.dataset.x)})});
+$('draw').onclick=async()=>{
+  $('drawErr').textContent='';const b=$('draw');b.disabled=true;b.textContent='Drawing…';
+  try{ADM=await api('/api/admin',{action:'draw'});flash('Drawn! Everyone sees their match when they sign in.');refreshMe()}
+  catch(e){if(e.message!=='auth')$('drawErr').textContent=e.message}
+  finally{b.disabled=false;renderOrganise()}
 };
 
-/* ---- the three views: organiser (default), friend opening a results link, friend joining remotely ---- */
-let G=null,mode='org';
-const heroText={org:'Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.',
-  guest:'You have been drawn! Pick your name, enter your secret code and open your private gift tag.',
-  join:'Choose a secret code on your own phone. It seals your match so only you can open it.'};
-function renderGuest(){
-  const e=G?G.e:{};
-  $('gTitle').textContent=G?(e.ev||'Your Secret Santa tag'):'Open your tag';
-  $('gInfo').textContent=G?[e.bud&&`Budget ${e.bud}`,e.dt&&`Exchange on ${fmtDate(e.dt)}`,e.org&&`Organiser: ${e.org}`].filter(Boolean).join(' · '):'Paste the results link your organiser sent you.';
-  $('gNote').textContent=G&&e.msg||'';
-  $('gForm').hidden=!G;$('gPaste').hidden=!!G;
-  if(G)$('gName').innerHTML='<option value="">Choose your name…</option>'+G.p.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
+/* ---- sign-in and start up ---- */
+async function refreshMe(){
+  try{ME=await api('/api/me');renderMatch()}catch(e){}
 }
-function show(m){
-  mode=m;
-  $('generator').hidden=$('how').hidden=$('faq').hidden=m!=='org';
-  $('guest').hidden=m!=='guest';$('joinview').hidden=m!=='join';
-  $('navlinks').hidden=m!=='org';$('cta').hidden=m!=='org';
-  $('heroP').textContent=heroText[m];
-  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mode===m)));
-  if(m==='guest')renderGuest();
-  if(m==='org')renderResults(false);
-  if(m!=='org')scrollTo(0,0);
+async function start(){
+  banner('');
+  try{ME=await api('/api/me')}catch(e){if(e.message!=='auth')$('signErr').textContent=e.message;return}
+  $('meName').textContent=ME.name||ME.email;$('signOut').hidden=false;
+  $('modes').hidden=!ME.isAdmin;
+  renderMatch();setTab('match');
+  clearInterval(pollT);
+  pollT=setInterval(()=>{if(document.hidden)return;refreshMe();if(tab==='organise')loadAdmin()},15000);
 }
-function route(){
-  const h=location.hash;let m='org';G=null;
-  if(h.startsWith('#r=')){m='guest';try{G=parseBundle(h.slice(3))}catch(e){G=null;flash('That link looks incomplete. Paste the full link instead.')}}
-  else if(h==='#join')m='join';
-  show(m);
+function onCredential(r){
+  TOKEN=r.credential;try{sessionStorage.setItem('ss_token',TOKEN)}catch(e){}
+  start();
 }
-$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)show(b.dataset.mode)});
-$('gLoad').onclick=()=>{
-  const t=$('gIn').value.trim(),i=t.indexOf('#r='),code=i>=0?t.slice(i+3):t;
-  try{G=parseBundle(code)}catch(e){G=null;flash('That link is not valid or was cut short');return}
-  $('gIn').value='';renderGuest();
-};
-$('gOpen').onclick=()=>{const i=$('gName').value;if(i===''){flash('Pick your name first');return}openTag(G.p[+i],G.e)};
-addEventListener('hashchange',()=>{if(/^#(r=|join$)/.test(location.hash))route()});
+async function boot(){
+  try{const c=await (await fetch('/api/config')).json();clientId=c.clientId}catch(e){}
+  if(!clientId){$('signErr').textContent='This site is not set up yet: the organiser needs to add GOOGLE_CLIENT_ID in Vercel.';return}
+  let saved=null;try{saved=sessionStorage.getItem('ss_token')}catch(e){}
+  if(saved&&jwtOk(saved)){TOKEN=saved;start()}
+  for(let i=0;i<80&&!(window.google&&google.accounts&&google.accounts.id);i++)await new Promise(r=>setTimeout(r,100));
+  if(!(window.google&&google.accounts&&google.accounts.id)){if(!TOKEN)$('signErr').textContent='Could not load Google sign-in. Check your connection and reload.';return}
+  google.accounts.id.initialize({client_id:clientId,callback:onCredential,auto_select:true,cancel_on_tap_outside:false});
+  google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill'});
+}
+boot();
+}
 
-/* join page */
-$('jGo').onclick=()=>{
-  const n=$('jName').value.trim();if(!n){flash('Enter your name first');$('jName').focus();return}
-  openCode(`${n}, choose your secret code`,async lock=>{
-    const tok='SS1-'+b64(enc.encode(JSON.stringify({n,w:$('jWish').value.trim(),d:$('jDis').value.trim(),k:lock.k,wp:lock.wp})));
-    $('jTok').value=tok;$('jOut').hidden=false;
-    $('jWa').href='https://wa.me/?text='+encodeURIComponent(`🎅 My Secret Santa join code:\n${tok}`);
-    $('jOut').scrollIntoView({block:'nearest'});
-  });
-};
-$('jCopy').onclick=()=>copy($('jTok').value,'Join code copied');
-$('jTok').addEventListener('focus',e=>e.target.select());
-
-async function copy(t,ok){try{await navigator.clipboard.writeText(t);flash(ok)}catch(e){flash('Copy was blocked. Select the text and copy it manually')}}
-let tt;function flash(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCode();closeOpen()}});
-
-renderPeople();renderEx();route();
-}
 /* ---- falling snow: decorative, off for reduced motion, paused when the tab is hidden ---- */
 (()=>{
   const cv=document.getElementById('snowfall');if(!cv||matchMedia('(prefers-reduced-motion:reduce)').matches){cv&&cv.remove();return}

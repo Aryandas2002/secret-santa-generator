@@ -159,20 +159,38 @@ footer small{opacity:.75}
 .person{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"n x" "e x" "w x";padding-bottom:12px;border-bottom:1px solid var(--line)}.person .i{display:none}
 .exrow{grid-template-columns:minmax(0,1fr) auto}.exrow .arrow{display:none}.exrow #exB{grid-row:2;grid-column:1}.exrow .btn{grid-row:1/3;grid-column:2;height:100%}
 .row2{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}nav ul{display:none}}
+
+/* sealed tags, secret codes and guest views */
+.lock{grid-area:e;min-height:44px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font:700 14px "Nunito Sans",sans-serif;cursor:pointer;padding:8px 10px;transition:border-color .15s,background .15s}
+.lock:hover{border-color:var(--red)}
+.lock.set{border-style:solid;border-color:light-dark(#b9dfc9,#25624b);background:light-dark(#e3f3ea,#143d2f);color:light-dark(#0f7a4f,#7fe0b0)}
+.secret.sealed{min-height:52px}
+.linkbox{margin:0 0 6px}.linkbox input{font-size:13px}
+.guestcard{max-width:640px;margin:0 auto}
+.guestcard h2{font-size:30px}
+.guestcard .rtitle{margin-bottom:6px}
+details.remote{margin-top:12px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px}
+details.remote summary{font-size:15px}
+details.remote textarea{margin-top:10px}
+.tokenbox textarea{font:13px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.tag .wishline{font-size:14px;margin:6px 0 0;overflow-wrap:anywhere}
+.tag .tagnote{font-size:13px;color:#6b6150;margin:6px 0 0;overflow-wrap:anywhere}
+.codeform label:first-of-type{margin-top:6px}
+.dlg .bar .link{margin-left:auto}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#top"><img class="logoimg" src="assets/logo-gift.webp" alt="" width="30" height="30">Secret Santa</a>
-  <ul><li><a href="#generator">Generator</a></li><li><a href="#how">How it works</a></li><li><a href="#faq">FAQ</a></li></ul>
+  <ul id="navlinks"><li><a href="#generator">Generator</a></li><li><a href="#how">How it works</a></li><li><a href="#faq">FAQ</a></li></ul>
 </div></nav>
 
 <header class="hero band" id="top">
     <div class="wrap">
     <div>
       <h1><img class="hat" src="assets/santa-hat.webp" alt="" onerror="this.remove()">Secret Santa</h1>
-      <p>Add names, set a budget and draw. Everyone gets a private gift tag that only they can open.</p>
-      <div class="cta">
+      <p id="heroP">Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.</p>
+      <div class="cta" id="cta">
         <a class="btn primary big" href="#generator">Start the draw</a>
         <a class="link light" href="#how">How it works</a>
       </div>
@@ -203,14 +221,20 @@ footer small{opacity:.75}
           <h2><img class="art ico wide" src="assets/gingerbread-trio.webp" alt="" loading="lazy" onerror="this.remove()">Participants</h2>
           <span class="count" id="count">0 people</span>
         </div>
-        <p class="hint">At least 3 people. Emails are optional; a wish list helps their Santa choose.</p>
+        <p class="hint">At least 3 people. Each person sets a secret code that seals their own match. A wish list helps their Santa choose.</p>
         <div class="tools">
-          <label class="link file">Import CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain" title="CSV columns: name, email, wishlist (header optional)"></label>
+          <label class="link file">Import CSV<input type="file" id="csvIn" accept=".csv,text/csv,text/plain" title="CSV columns: name, wishlist (header optional)"></label>
           <button class="link" id="csvOut" type="button">Export CSV</button>
           <button class="link danger" id="clear" type="button">Clear all</button>
         </div>
         <div class="people" id="people"></div>
         <button class="addrow" id="add" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add person</button>
+        <details class="remote"><summary>Friends not in the room? Collect their codes remotely</summary>
+          <p class="hint">Send them the join link. They choose a secret code on their own phone and send you back a join code. It can't reveal anything, so paste it here.</p>
+          <div class="bar"><button class="btn ghost" id="copyJoin" type="button">Copy join link</button></div>
+          <textarea id="joinIn" placeholder="Paste join codes here, one per line" aria-label="Join codes"></textarea>
+          <div class="bar"><button class="btn ghost" id="addJoin" type="button">Add join codes</button></div>
+        </details>
 
         <h2 class="sub"><img class="art ico wide" src="assets/hands-canes.webp" alt="" loading="lazy" onerror="this.remove()">Exclusions <small>optional</small></h2>
         <p class="hint">Stop two people drawing each other, e.g. couples or housemates.</p>
@@ -230,16 +254,50 @@ footer small{opacity:.75}
 
     <div id="results" aria-live="polite">
       <div class="rhead">
-        <div class="rtitle"><img class="art wave" src="assets/santa-wave.webp" alt="" loading="lazy" onerror="this.remove()"><div><h2 id="rtitle">Names drawn!</h2><p class="hint" id="rsub"></p></div></div>
+        <div class="rtitle"><img class="art wave" src="assets/santa-wave.webp" alt="" loading="lazy" onerror="this.remove()"><div><h2 id="rtitle">Names drawn and sealed!</h2><p class="hint" id="rsub"></p></div></div>
         <div class="bar" style="margin:0">
           <button class="btn ghost" id="redraw" type="button">Draw again</button>
-          <button class="btn ghost" id="copyAll" type="button">Copy all (organiser)</button>
-          <button class="btn primary" id="mailAll" type="button">Email everyone</button>
+          <button class="btn ghost" id="copyLink" type="button">Copy results link</button>
+          <a class="btn primary" id="rwa" target="_blank" rel="noopener" href="#">Share on WhatsApp</a>
         </div>
       </div>
-      <p class="hint" id="mailNote" style="margin:0 0 10px"></p>
-      <p class="hint" style="margin:0 0 16px">Pass the phone around: each person taps their own tag to see who they're buying for, then taps again to hide it. Or send each tag privately.</p>
+      <p class="hint" style="margin:0 0 12px">Nobody can see the pairings: not you, not anyone else. They were never shown, saved or sent anywhere. Send everyone the results link; each person picks their name and enters their own secret code. Or pass this phone around and tap <b>Open my tag</b>.</p>
+      <div class="linkbox"><input id="rlink" readonly aria-label="Results link"></div>
+      <p class="hint" id="rnote" style="margin:0 0 16px"></p>
       <div class="tags" id="tags"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tool" id="guest" hidden>
+  <div class="card guestcard"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
+    <div class="rtitle"><img class="art wave" src="assets/wreath.webp" alt="" onerror="this.remove()"><h2 id="gTitle">Your Secret Santa tag</h2></div>
+    <p class="hint" id="gInfo"></p>
+    <p class="hint" id="gNote"></p>
+    <div id="gForm">
+      <label for="gName">Who are you?</label>
+      <select id="gName"></select>
+      <div class="bar"><button class="btn primary big" id="gOpen" type="button">Open my tag</button></div>
+      <p class="hint">Enter the secret code you chose. Only you can open your tag, and nobody can see who is buying for you.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tool" id="joinview" hidden>
+  <div class="card guestcard"><img class="art holly" src="assets/holly.webp" alt="" onerror="this.remove()">
+    <div class="rtitle"><img class="art wave" src="assets/wreath.webp" alt="" onerror="this.remove()"><h2>Join the Secret Santa</h2></div>
+    <p class="hint">Pick a secret code. You will need it to open your tag later, and it can't be recovered, so keep it safe.</p>
+    <label for="jName">Your name</label>
+    <input id="jName" maxlength="40" autocomplete="off" placeholder="Exactly as the organiser knows you">
+    <label for="jWish">Wish list (optional)</label>
+    <input id="jWish" maxlength="200" autocomplete="off" placeholder="Books, filter coffee…">
+    <div class="bar"><button class="btn primary big" id="jGo" type="button">Choose my secret code</button></div>
+    <div id="jOut" class="tokenbox" hidden>
+      <h3 style="font-size:22px;margin:22px 0 6px">Send this join code to the organiser</h3>
+      <p class="hint" style="margin:0 0 10px">It only contains your name, wish list and a locked key. It can't reveal anything about who you will buy for.</p>
+      <textarea id="jTok" readonly rows="4" aria-label="Your join code"></textarea>
+      <div class="bar"><button class="btn ghost" id="jCopy" type="button">Copy join code</button><a class="btn primary" id="jWa" target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div>
+      <p class="hint">When the organiser has drawn, open the results link, pick your name and enter your secret code.</p>
     </div>
   </div>
 </section>
@@ -248,18 +306,20 @@ footer small{opacity:.75}
   <h2>How it works</h2>
   <div class="how">
     <div><img class="art howart" src="assets/bell.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Set it up</h3><p>Give your celebration a name, a date and a spending limit so everyone's gifts feel fair.</p></div>
-    <div><img class="art howart" src="assets/stocking.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Add people</h3><p>Type each name with an optional wish list. Add exclusions for anyone who shouldn't be paired.</p></div>
-    <div><img class="art howart" src="assets/ornament.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Draw</h3><p>The draw is random, never pairs a person with themselves, and respects every exclusion.</p></div>
-    <div><img class="art howart" src="assets/hand-gift.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Share privately</h3><p>Send each person their tag on WhatsApp or copy it into email or chat. Only they see their match.</p></div>
+    <div><img class="art howart" src="assets/stocking.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Add people</h3><p>Type each name and let everyone choose a secret code. Add exclusions for anyone who shouldn't be paired.</p></div>
+    <div><img class="art howart" src="assets/ornament.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Draw</h3><p>The draw is random and respects every exclusion. Nobody draws themselves, and nobody ends up swapping gifts with the person who buys for them.</p></div>
+    <div><img class="art howart" src="assets/hand-gift.webp" alt="" loading="lazy" onerror="this.remove()"><h3>Open your own tag</h3><p>Your match is locked with your code. Only you can open it. Not even the organiser can peek.</p></div>
   </div>
 </div></section>
 
 <section class="band sec" id="faq" style="padding-top:0"><div class="wrap faqgrid"><div class="faq">
   <h2 style="margin-bottom:10px">Questions</h2>
-  <details><summary>Can the organiser take part without knowing the results?</summary><p>Yes. Add yourself as a participant, then use “Pass the phone” or send each tag without opening it. Avoid “Copy all”, which shows every pairing.</p></details>
+  <details><summary>Can the organiser take part without knowing the results?</summary><p>Yes. Add yourself like everyone else and choose your own secret code. The pairings are sealed the moment they are drawn, so you can't see anyone's match, only your own.</p></details>
+  <details><summary>How is it kept secret?</summary><p>Every match is encrypted in your browser so that only the giver's secret code can open it. The plain pairings are never displayed, saved or sent anywhere. The results link contains only locked data. There is no server and no account.</p></details>
+  <details><summary>What if someone forgets their code?</summary><p>Nobody can recover it, by design. That person sets a new code and you draw again. Everyone then needs the new results link, since the old one still opens the old draw.</p></details>
+  <details><summary>How safe is a short code?</summary><p>Anyone with the results link could try to guess someone's code offline, so use at least 8 characters. The “Suggest one” button makes a strong code. Passphrases of a few random words work well too.</p></details>
   <details><summary>What happens if the draw is impossible?</summary><p>With too many exclusions there may be no valid pairing. You'll see a message asking you to remove an exclusion or add more people.</p></details>
-  <details><summary>Is my list saved?</summary><p>Your names and settings are remembered in this browser only, so you can come back and draw again. Nothing is sent to a server.</p></details>
-  <details><summary>Can I draw again?</summary><p>Yes. “Draw again” reshuffles everyone. Just make sure you share the new tags, not the old ones.</p></details>
+  <details><summary>Is my list saved?</summary><p>Names, wish lists and settings are remembered in this browser only. Secret codes are never stored, only the locks made from them.</p></details>
 </div><img class="art snowman" src="assets/snowman.webp" alt="" loading="lazy" onerror="this.remove()"></div></section>
 </main>
 
@@ -270,43 +330,119 @@ footer small{opacity:.75}
 <canvas id="snowfall" aria-hidden="true"></canvas>
 
 <div class="toast" id="toast"></div>
-<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="card">
-  <h3 id="dlgT">Send Secret Santa emails?</h3>
-  <p id="dlgP"></p>
-  <div class="prog" id="prog" hidden><i></i></div>
-  <div class="bar"><button class="btn primary" id="dlgGo" type="button">Send emails</button><button class="btn ghost" id="dlgNo" type="button">Cancel</button></div>
-</div></div>
+<div class="dlg" id="codeDlg" role="dialog" aria-modal="true" aria-labelledby="cdT"><form class="card codeform" id="codeForm" autocomplete="off">
+  <h3 id="cdT"></h3>
+  <p class="hint" style="margin:0">Choose a secret code. It locks your match so only you can open it. Nobody can reset it, so keep it safe.</p>
+  <label for="cdA">Secret code (8+ characters)</label>
+  <input id="cdA" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+  <label for="cdB">Repeat the code</label>
+  <input id="cdB" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+  <p class="err" id="cdE" role="alert"></p>
+  <div class="bar"><button class="btn primary" id="cdGo" type="submit">Lock it in</button><button class="btn ghost" id="cdNo" type="button">Cancel</button><button class="link" id="cdSuggest" type="button">Suggest one</button></div>
+</form></div>
+
+<div class="dlg" id="openDlg" role="dialog" aria-modal="true" aria-labelledby="odT"><form class="card" id="openForm" autocomplete="off">
+  <h3 id="odT"></h3>
+  <div id="odAsk">
+    <label for="odC">Your secret code</label>
+    <input id="odC" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="err" id="odE" role="alert"></p>
+    <div class="bar"><button class="btn primary" id="odGo" type="submit">Open tag</button><button class="btn ghost" id="odNo" type="button">Cancel</button></div>
+  </div>
+  <div id="odShow" hidden>
+    <div class="tag">
+      <div class="from">You're buying a gift for</div><div class="who" id="odWho"></div>
+      <p class="wishline" id="odWish"></p><p class="tagnote" id="odMsg"></p>
+      <div class="meta"><span id="odBud"></span><span id="odDt"></span></div>
+    </div>
+    <p class="hint">Shh, keep it secret! This hides itself after 30 seconds.</p>
+    <div class="bar"><button class="btn gold" id="odDone" type="button">Hide it</button></div>
+  </div>
+</form></div>
 
 <script>
 {
+/* HOW THE GATEKEEPING WORKS
+   - Each person picks a secret code. In the browser it becomes a P-256 key pair; the private half is locked
+     with the code (PBKDF2-SHA256 + AES-GCM) and the public half is shared.
+   - The draw happens in memory. Each match is encrypted to the giver's public key and the plain pairings are
+     thrown away. They are never rendered, stored or sent anywhere.
+   - The results link holds only ciphertext. Only the right code opens the right tag. */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={ev:'',dt:'',bud:'',org:'',msg:'',people:[{n:'',w:''},{n:'',w:''},{n:'',w:''}],ex:[],pairs:null};
-try{const v=JSON.parse(localStorage.getItem('ss-v2'));if(v&&v.people)S=Object.assign(S,v)}catch(e){}
-const save=()=>{try{localStorage.setItem('ss-v2',JSON.stringify(S))}catch(e){}};
-const okMail=v=>/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/.test(String(v||'').trim());
-const mailOf=n=>(S.people.find(p=>p.n.trim()===n)||{}).e||'';
-let gm=null,dl=null;
-if(window.claude&&claude.use){
-  claude.use('mcp').then(m=>{gm=m;if(S.pairs)renderResults(false)}).catch(()=>{});
-  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+const enc=new TextEncoder(),dec=new TextDecoder(),subtle=window.crypto&&crypto.subtle;
+const ITER=600000,CURVE={name:'ECDH',namedCurve:'P-256'};
+
+/* ---- byte helpers ---- */
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((t,x)=>t+x.length,0));let k=0;for(const x of a){o.set(x,k);k+=x.length}return o};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const rint=n=>{const m=Math.floor(2**32/n)*n;let x;do{x=crypto.getRandomValues(new Uint32Array(1))[0]}while(x>=m);return x%n};
+const pad=(b,L)=>{const o=new Uint8Array(L).fill(32);o.set(b);return o};
+
+/* ---- crypto ---- */
+const aesFrom=async bits=>subtle.importKey('raw',await subtle.digest('SHA-256',bits),'AES-GCM',false,['encrypt','decrypt']);
+async function codeKey(code,salt){
+  const k=await subtle.importKey('raw',enc.encode(code.normalize('NFKC')),'PBKDF2',false,['deriveKey']);
+  return subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
+/* a person's lock: public key + private key sealed by their code */
+async function makeLock(code){
+  const kp=await subtle.generateKey(CURVE,true,['deriveBits']);
+  const pub=new Uint8Array(await subtle.exportKey('raw',kp.publicKey));
+  const d=unb((await subtle.exportKey('jwk',kp.privateKey)).d);
+  const salt=rnd(16),iv=rnd(12);
+  const ct=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},await codeKey(code,salt),d));
+  return{k:b64(pub),wp:b64(cat(salt,iv,ct))};
+}
+async function seal(pubB64,plain){
+  const pub=await subtle.importKey('raw',unb(pubB64),CURVE,false,[]);
+  const eph=await subtle.generateKey(CURVE,true,['deriveBits']);
+  const ephPub=new Uint8Array(await subtle.exportKey('raw',eph.publicKey));
+  const key=await aesFrom(await subtle.deriveBits({name:'ECDH',public:pub},eph.privateKey,256));
+  const iv=rnd(12);
+  return b64(cat(ephPub,iv,new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},key,plain))));
+}
+async function unseal(x,code){
+  const w=unb(x.w),pk=unb(x.k);
+  const d=await subtle.decrypt({name:'AES-GCM',iv:w.slice(16,28)},await codeKey(code,w.slice(0,16)),w.slice(28)); /* throws on a wrong code */
+  const priv=await subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:b64(pk.slice(1,33)),y:b64(pk.slice(33,65)),d:b64(d),ext:true},CURVE,false,['deriveBits']);
+  const c=unb(x.c),eph=await subtle.importKey('raw',c.slice(0,65),CURVE,false,[]);
+  const key=await aesFrom(await subtle.deriveBits({name:'ECDH',public:eph},priv,256));
+  return JSON.parse(dec.decode(await subtle.decrypt({name:'AES-GCM',iv:c.slice(65,77)},key,c.slice(77))));
+}
+
+/* ---- state ---- */
 const fields=['ev','dt','bud','org','msg'];
+let S={ev:'',dt:'',bud:'',org:'',msg:'',people:[{n:'',w:''},{n:'',w:''},{n:'',w:''}],ex:[],result:null};
+try{
+  const v=JSON.parse(localStorage.getItem('ss-v3'));
+  if(v&&v.people)S=Object.assign(S,v);
+  else{const o=JSON.parse(localStorage.getItem('ss-v2')); /* old version: keep names, never the plain-text pairings */
+    if(o&&o.people){fields.forEach(f=>S[f]=o[f]||'');S.people=o.people.map(p=>({n:p.n||'',w:p.w||''}));S.ex=o.ex||[]}}
+  localStorage.removeItem('ss-v2');
+}catch(e){}
+const save=()=>{try{localStorage.setItem('ss-v3',JSON.stringify(S))}catch(e){}};
+const fmtDate=d=>new Date(d+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+const baseUrl=()=>location.href.split('#')[0];
+const needCrypto=()=>{if(subtle)return false;flash('This browser blocks encryption here. Open the page over https.');return true};
 fields.forEach(f=>{$(f).value=S[f]||'';$(f).addEventListener('input',()=>{S[f]=$(f).value;save()})});
 
-function names(){return S.people.map(p=>p.n.trim()).filter(Boolean)}
+/* ---- participants ---- */
+const names=()=>S.people.map(p=>p.n.trim()).filter(Boolean);
 function renderPeople(){
   $('people').innerHTML=S.people.map((p,i)=>`<div class="person">
     <span class="i">${i+1}</span>
-    <input data-i="${i}" data-k="n" value="${esc(p.n)}" placeholder="Name" aria-label="Name ${i+1}">
-    <input type="email" class="${p.e&&!okMail(p.e)?'bad':''}" data-i="${i}" data-k="e" value="${esc(p.e||'')}" placeholder="Email" aria-label="Email ${i+1}" autocomplete="off">
-    <input data-i="${i}" data-k="w" value="${esc(p.w)}" placeholder="Wish list (optional)" aria-label="Wish list ${i+1}">
+    <input data-i="${i}" data-k="n" value="${esc(p.n)}" placeholder="Name" aria-label="Name ${i+1}" maxlength="40" autocomplete="off">
+    <button class="lock${p.j?' set':''}" data-lock="${i}" type="button">${p.j?'✓ Code set':'Set secret code'}</button>
+    <input data-i="${i}" data-k="w" value="${esc(p.w)}" placeholder="Wish list (optional)" aria-label="Wish list ${i+1}" maxlength="200">
     <button class="x" data-del="${i}" type="button" aria-label="Remove person ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
   renderSelects();
 }
 function updCount(){
-  const n=names().length,c=$('count');
-  c.textContent=`${n} ${n===1?'person':'people'}`;c.classList.toggle('ready',n>=3);
+  const ps=S.people.filter(p=>p.n.trim()),n=ps.length,l=ps.filter(p=>p.j).length,c=$('count');
+  c.textContent=`${n} ${n===1?'person':'people'}`+(n?` · ${l} locked`:'');c.classList.toggle('ready',n>=3&&l===n);
   $('draw').textContent=n>=3?`Draw names for ${n} people`:`Add ${3-n} more ${3-n===1?'name':'names'} to draw`;
 }
 function renderSelects(){updCount();
@@ -316,13 +452,156 @@ function renderSelects(){updCount();
 function renderEx(){
   $('exList').innerHTML=S.ex.map((e,i)=>`<span>${esc(e[0])} &amp; ${esc(e[1])}<button data-x="${i}" type="button" aria-label="Remove exclusion"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>`).join('');
 }
-$('people').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.people[t.dataset.i][t.dataset.k]=t.value;save();if(t.dataset.k==='n')renderSelects();if(t.dataset.k==='e')t.classList.toggle('bad',!!t.value&&!okMail(t.value))});
+$('people').addEventListener('input',e=>{
+  const t=e.target;if(t.dataset.i==null)return;const p=S.people[t.dataset.i];p[t.dataset.k]=t.value;
+  if(t.dataset.k==='n'){ /* the lock is tied to the name, so a new name needs a new code */
+    if(p.j){delete p.j;const b=t.closest('.person').querySelector('.lock');b.classList.remove('set');b.textContent='Set secret code'}
+    renderSelects()}
+  save()});
+$('people').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){S.people.splice(+d.dataset.del,1);if(!S.people.length)S.people.push({n:'',w:''});save();renderPeople();return}
+  const l=e.target.closest('[data-lock]');
+  if(l){const p=S.people[+l.dataset.lock];if(!p.n.trim()){flash('Enter the name first');return}
+    openCode(`${p.n.trim()}, choose your secret code`,async lock=>{p.j=lock;save();renderPeople();flash(`${p.n.trim()} is locked in`)})}
+});
+$('add').onclick=()=>{S.people.push({n:'',w:''});save();renderPeople();const ins=$('people').querySelectorAll('input[data-k=n]');ins[ins.length-1].focus()};
+$('clear').onclick=()=>{S.people=[{n:'',w:''},{n:'',w:''},{n:'',w:''}];S.ex=[];S.result=null;save();renderPeople();renderEx();renderResults(false)};
+$('addEx').onclick=()=>{const a=$('exA').value,b=$('exB').value;
+  if(!a||!b||a===b){flash('Pick two different people');return}
+  if(S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))){flash('Already excluded');return}
+  S.ex.push([a,b]);save();renderEx()};
+$('exList').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;S.ex.splice(+x.dataset.x,1);save();renderEx()});
 
-/* ---- CSV ---- */
+/* ---- secret code dialog (used in person, and on the remote join page) ---- */
+let cdDone=null;
+const CODE_CHARS='abcdefghjkmnpqrstuvwxyz23456789';
+function openCode(title,done){
+  if(needCrypto())return;
+  cdDone=done;$('cdT').textContent=title;$('cdA').value=$('cdB').value='';$('cdE').textContent='';
+  $('cdA').type=$('cdB').type='password';$('codeDlg').classList.add('on');$('cdA').focus();
+}
+function closeCode(){$('codeDlg').classList.remove('on');$('cdA').value=$('cdB').value='';$('cdA').type=$('cdB').type='password';cdDone=null}
+$('cdNo').onclick=closeCode;
+$('cdSuggest').onclick=()=>{
+  const g=()=>Array.from({length:4},()=>CODE_CHARS[rint(CODE_CHARS.length)]).join(''),c=`${g()}-${g()}-${g()}`;
+  $('cdA').value=$('cdB').value=c;$('cdA').type=$('cdB').type='text';$('cdE').textContent='';
+  flash('Remember this code: you will need it to open your tag');
+};
+$('codeForm').onsubmit=async e=>{
+  e.preventDefault();const a=$('cdA').value,b=$('cdB').value,err=t=>{$('cdE').textContent=t};
+  if([...a].length<8){err('Use at least 8 characters. A few random words or the suggested code are best.');return}
+  if(a!==b){err('The two codes do not match.');return}
+  const go=$('cdGo');go.disabled=true;go.textContent='Locking…';err('');
+  try{const lock=await makeLock(a),done=cdDone;closeCode();await done(lock)}
+  catch(x){err('Could not create the lock in this browser.')}
+  finally{go.disabled=false;go.textContent='Lock it in'}
+};
+
+/* ---- opening a tag (organiser's phone passed around, or a friend on the results link) ---- */
+let cur=null,hideT;
+function openTag(entry,meta){
+  if(needCrypto())return;
+  cur={entry,meta};$('odT').textContent=`${entry.n}, open your tag`;$('odC').value='';$('odE').textContent='';
+  $('odAsk').hidden=false;$('odShow').hidden=true;$('openDlg').classList.add('on');$('odC').focus();
+}
+function closeOpen(){clearTimeout(hideT);$('openDlg').classList.remove('on');$('odC').value='';$('odWho').textContent='';$('odWish').textContent='';cur=null}
+$('odNo').onclick=closeOpen;$('odDone').onclick=closeOpen;
+$('openForm').onsubmit=async e=>{
+  e.preventDefault();if(!cur||!$('odShow').hidden)return;
+  const go=$('odGo');go.disabled=true;go.textContent='Opening…';$('odE').textContent='';
+  try{
+    const r=await unseal(cur.entry,$('odC').value),m=cur.meta||{};
+    $('odWho').textContent=r.t;$('odWish').textContent=r.w?`Wish list: ${r.w}`:'';
+    $('odBud').textContent=m.bud?`Budget ${m.bud}`:'';$('odDt').textContent=m.dt?fmtDate(m.dt):'';
+    $('odMsg').textContent=m.msg||'';
+    $('odAsk').hidden=true;$('odShow').hidden=false;$('odC').value='';
+    clearTimeout(hideT);hideT=setTimeout(closeOpen,30000);$('odDone').focus();
+  }catch(x){$('odE').textContent='That code did not open this tag. Check the name and the code, then try again.'}
+  finally{go.disabled=false;go.textContent='Open tag'}
+};
+
+/* ---- the draw ---- */
+function setErr(t,stuck){$('err').textContent=t;$('errwrap').hidden=!t;$('errwrap').classList.toggle('isstuck',!!stuck)}
+function pairing(ns){
+  const bad=(a,b)=>a===b||S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a)),n=ns.length;
+  for(let t=0;t<20000;t++){
+    const p=ns.map((_,i)=>i);for(let i=n-1;i>0;i--){const j=rint(i+1);[p[i],p[j]]=[p[j],p[i]]}
+    /* nobody draws themselves, nobody gets an exclusion, and no two people draw each other
+       (that would let them work out who is their Santa) */
+    if(p.every((g,i)=>g!==i&&!bad(ns[i],ns[g])&&p[g]!==i))return p;
+  }
+  return null;
+}
+async function draw(){
+  if(needCrypto())return;setErr('');
+  const ps=S.people.filter(p=>p.n.trim()),ns=ps.map(p=>p.n.trim());
+  if(ns.length<3){setErr('Add at least 3 names to draw.');return}
+  const dup=ns.find((n,i)=>ns.findIndex(m=>m.toLowerCase()===n.toLowerCase())!==i);
+  if(dup){setErr(`“${dup}” appears twice. Add a surname or initial to tell them apart.`);return}
+  const miss=ps.filter(p=>!p.j);
+  if(miss.length){setErr(`${miss.map(p=>p.n.trim()).join(', ')} still ${miss.length>1?'need':'needs'} a secret code. Tap “Set secret code” next to ${miss.length>1?'their names':'the name'}.`);return}
+  const perm=pairing(ns);
+  if(!perm){setErr('Santa is stuck: no valid draw works with these exclusions. Remove an exclusion or add more people.',true);return}
+  const btn=$('draw');btn.disabled=$('redraw').disabled=true;btn.textContent='Sealing the tags…';
+  try{
+    const bytes=ps.map((_,i)=>enc.encode(JSON.stringify({t:ns[perm[i]],w:(ps[perm[i]].w||'').trim()})));
+    const L=Math.ceil(Math.max(...bytes.map(b=>b.length))/64)*64; /* equal length, so size can't hint at a name */
+    const p=await Promise.all(ps.map(async(q,i)=>({n:ns[i],k:q.j.k,w:q.j.wp,c:await seal(q.j.k,pad(bytes[i],L))})));
+    S.result={e:{ev:S.ev,dt:S.dt,bud:S.bud,org:S.org,msg:S.msg},p};save();renderResults(true);
+  }catch(x){setErr('Sealing failed in this browser. Try again.')}
+  finally{btn.disabled=$('redraw').disabled=false;updCount()}
+}
+function buildBundle(R){return[b64(enc.encode(JSON.stringify(R.e))),...R.p.map(x=>[b64(enc.encode(x.n)),x.k,x.w,x.c].join('.'))].join('~')}
+function parseBundle(s){
+  const parts=s.split('~'),e=JSON.parse(dec.decode(unb(parts[0])));
+  const p=parts.slice(1).map(x=>{const[n,k,w,c]=x.split('.');if(!n||!k||!w||!c)throw 0;return{n:dec.decode(unb(n)),k,w,c}});
+  if(p.length<3)throw 0;return{e,p};
+}
+const shareLink=()=>baseUrl()+'#r='+buildBundle(S.result);
+function renderResults(anim){
+  const R=S.result;$('results').style.display=R?'block':'none';if(!R)return;
+  $('rtitle').textContent=R.e.ev?`${R.e.ev}: sealed!`:'Names drawn and sealed!';
+  $('rsub').textContent=`${R.p.length} people`+(R.e.bud?` · budget ${R.e.bud}`:'');
+  const link=shareLink();$('rlink').value=link;
+  const msg=`🎅 Secret Santa${R.e.ev?': '+R.e.ev:''}\nOpen the link, pick your name and enter your secret code to see who you're buying for.\n${link}`;
+  $('rwa').href='https://wa.me/?text='+encodeURIComponent(msg);
+  $('rnote').textContent=location.protocol==='file:'?'This page is open from a file, so the link only works on this computer. Host the page (e.g. GitHub Pages) to share it.':'';
+  $('tags').innerHTML=R.p.map((x,i)=>`<div class="tag${anim?' new':''}" style="animation-delay:${i*60}ms">
+    <div class="from">Secret Santa</div><div class="who">${esc(x.n)}</div>
+    <div class="secret sealed"><span class="wish">Match sealed 🔒</span></div>
+    <div class="bar"><button class="btn ghost" data-open="${i}" type="button">Open my tag</button></div></div>`).join('');
+  if(anim)$('results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+$('tags').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o&&S.result)openTag(S.result.p[+o.dataset.open],S.result.e)});
+$('draw').onclick=draw;$('redraw').onclick=draw;
+$('copyLink').onclick=()=>copy(shareLink(),'Results link copied');
+$('rlink').addEventListener('focus',e=>e.target.select());
+
+/* ---- remote friends: they make their own lock on the join page and send back a join code ---- */
+$('copyJoin').onclick=()=>copy(baseUrl()+'#join','Join link copied');
+$('addJoin').onclick=()=>{
+  const toks=$('joinIn').value.split(/\s+/).filter(Boolean);let ok=0,bad=0;
+  for(const t of toks){
+    try{
+      if(!t.startsWith('SS1-'))throw 0;
+      const o=JSON.parse(dec.decode(unb(t.slice(4))));
+      if(!o.n||unb(o.k).length!==65||unb(o.wp).length!==76)throw 0;
+      const n=String(o.n).trim().slice(0,40),w=String(o.w||'').slice(0,200);
+      let p=S.people.find(x=>x.n.trim().toLowerCase()===n.toLowerCase());
+      if(!p){p=S.people.find(x=>!x.n.trim()&&!x.w.trim()&&!x.j);if(!p){p={n:'',w:''};S.people.push(p)}}
+      p.n=n;if(w)p.w=w;p.j={k:o.k,wp:o.wp};ok++;
+    }catch(x){bad++}
+  }
+  if(ok){$('joinIn').value='';save();renderPeople()}
+  flash(ok||bad?`Added ${ok} join code${ok===1?'':'s'}`+(bad?` · ${bad} not valid`:''):'Paste a join code first');
+};
+
+/* ---- CSV (names and wish lists only: no codes ever leave the browser) ---- */
 function parseCSV(txt){
   const rows=[];let r=[],f='',q=false;
   txt=txt.replace(/^﻿/,'');
-  const sep=(txt.split('\n')[0].match(/;/g)||[]).length>(txt.split('\n')[0].match(/,/g)||[]).length?';':',';
+  const l0=txt.split('\n')[0],sep=(l0.match(/;/g)||[]).length>(l0.match(/,/g)||[]).length?';':',';
   for(let i=0;i<txt.length;i++){const c=txt[i];
     if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true;else if(c===sep){r.push(f);f=''}
@@ -336,125 +615,70 @@ $('csvIn').addEventListener('change',async e=>{
   const rows=parseCSV(await file.text());if(!rows.length){flash('That file is empty');return}
   const h=rows[0].map(x=>x.toLowerCase());
   let ni=h.findIndex(x=>/name/.test(x)),ei=h.findIndex(x=>/mail/.test(x)),wi=h.findIndex(x=>/wish|gift|idea/.test(x));
-  const hasHead=ni>-1||ei>-1;
-  if(!hasHead){ni=0;ei=rows[0].findIndex(x=>okMail(x));if(ei<0)ei=1;wi=2}
-  if(ni<0)ni=ei===0?1:0;
-  const add=rows.slice(hasHead?1:0).map(r=>({n:r[ni]||'',e:r[ei]||'',w:wi>-1?(r[wi]||''):''})).filter(p=>p.n||p.e);
+  const hasHead=ni>-1||wi>-1;
+  if(!hasHead){ni=0;ei=rows[0].findIndex(x=>x.includes('@'));wi=rows[0].findIndex((x,i)=>i>0&&i!==ei)}
+  if(ni<0)ni=0;
+  const add=rows.slice(hasHead?1:0).map(r=>({n:(r[ni]||'').slice(0,40),w:wi>-1?(r[wi]||'').slice(0,200):''})).filter(p=>p.n);
   if(!add.length){flash('No people found in that file');return}
-  const keep=S.people.filter(p=>p.n.trim()||(p.e||'').trim());
+  const keep=S.people.filter(p=>p.n.trim()||p.j);
   const seen=new Set(keep.map(p=>p.n.trim().toLowerCase()));
-  let n=0;for(const p of add){const k=p.n.trim().toLowerCase();if(k&&seen.has(k))continue;seen.add(k);keep.push(p);n++}
-  S.people=keep.length?keep:[{n:'',w:'',e:''}];save();renderPeople();
-  const bad=add.filter(p=>p.e&&!okMail(p.e)).length;
-  flash(`Imported ${n} ${n===1?'person':'people'}`+(bad?` · ${bad} email${bad>1?'s':''} look wrong`:''));
+  let n=0;for(const p of add){const k=p.n.trim().toLowerCase();if(seen.has(k))continue;seen.add(k);keep.push(p);n++}
+  S.people=keep.length?keep:[{n:'',w:''}];save();renderPeople();
+  flash(`Imported ${n} ${n===1?'person':'people'}. Everyone still needs to set a secret code`);
 });
 const csvCell=v=>/[",;\n\r]/.test(v)||/^[=+\-@]/.test(v)?'"'+String(/^[=+\-@]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"':v;
-$('csvOut').onclick=async()=>{
+$('csvOut').onclick=()=>{
   const list=S.people.filter(p=>p.n.trim());if(!list.length){flash('Add some people first');return}
-  const csv='name,email,wishlist\n'+list.map(p=>[p.n.trim(),(p.e||'').trim(),(p.w||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
-  const fn=(S.ev||'secret-santa').trim().replace(/[^\w-]+/g,'-').toLowerCase()+'-participants.csv';
-  if(dl){try{await dl.save({filename:fn,data:new Blob([csv],{type:'text/csv'})});flash('CSV saved');return}catch(e){if(e&&/declin|cancel|abort/i.test(e.code||e.message||''))return}}
-  copy(csv,'CSV copied. Paste it into a spreadsheet');
+  const csv='name,wishlist\n'+list.map(p=>[p.n.trim(),(p.w||'').trim()].map(csvCell).join(',')).join('\n')+'\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=(S.ev||'secret-santa').trim().replace(/[^\w-]+/g,'-').toLowerCase()+'-participants.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);flash('CSV saved');
 };
-$('people').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.people.splice(+d,1);if(!S.people.length)S.people.push({n:'',w:''});save();renderPeople()});
-$('add').onclick=()=>{S.people.push({n:'',w:''});save();renderPeople();const ins=$('people').querySelectorAll('input[data-k=n]');ins[ins.length-1].focus()};
-$('clear').onclick=()=>{S.people=[{n:'',w:''},{n:'',w:''},{n:'',w:''}];S.ex=[];S.pairs=null;save();renderPeople();renderEx();$('results').style.display='none'};
-$('addEx').onclick=()=>{const a=$('exA').value,b=$('exB').value;
-  if(!a||!b||a===b){flash('Pick two different people');return}
-  if(S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))){flash('Already excluded');return}
-  S.ex.push([a,b]);save();renderEx()};
-$('exList').addEventListener('click',e=>{const x=e.target.dataset.x;if(x==null)return;S.ex.splice(+x,1);save();renderEx()});
 
-function setErr(t,stuck){$('err').textContent=t;$('errwrap').hidden=!t;$('errwrap').classList.toggle('isstuck',!!stuck)}
-function draw(){
-  const ns=names();setErr('');
-  if(ns.length<3){setErr('Add at least 3 names to draw.');return}
-  const dup=ns.find((n,i)=>ns.findIndex(m=>m.toLowerCase()===n.toLowerCase())!==i);
-  if(dup){setErr(`“${dup}” appears twice. Add a surname or initial to tell them apart.`);return}
-  const bad=(a,b)=>a===b||S.ex.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));
-  for(let t=0;t<5000;t++){
-    const r=ns.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}
-    if(ns.every((n,i)=>!bad(n,r[i]))){for(const k in sent)delete sent[k];S.pairs=ns.map((n,i)=>[n,r[i]]);save();renderResults(true);return}
+/* ---- the three views: organiser (default), friend opening a results link, friend joining remotely ---- */
+let G=null;
+function route(){
+  const h=location.hash;let mode='org';G=null;
+  if(h.startsWith('#r=')){mode='guest';try{G=parseBundle(h.slice(3))}catch(e){G=null}}
+  else if(h==='#join')mode='join';
+  $('generator').hidden=$('how').hidden=$('faq').hidden=mode!=='org';
+  $('guest').hidden=mode!=='guest';$('joinview').hidden=mode!=='join';
+  $('navlinks').hidden=mode!=='org';$('cta').hidden=mode!=='org';
+  $('heroP').textContent={org:'Add names, set a budget and draw. Every match is sealed with a private code, so nobody can see who is buying for whom, not even the organiser.',
+    guest:'You have been drawn! Pick your name, enter your secret code and open your private gift tag.',
+    join:'Choose a secret code on your own phone. It seals your match so only you can open it.'}[mode];
+  if(mode==='guest'){
+    const e=G?G.e:{};
+    $('gTitle').textContent=G?(e.ev||'Your Secret Santa tag'):'This link looks incomplete';
+    $('gInfo').textContent=G?[e.bud&&`Budget ${e.bud}`,e.dt&&`Exchange on ${fmtDate(e.dt)}`,e.org&&`Organiser: ${e.org}`].filter(Boolean).join(' · '):'Chat apps sometimes cut long links short. Ask the organiser to send it again.';
+    $('gNote').textContent=G&&e.msg||'';
+    $('gForm').hidden=!G;
+    if(G)$('gName').innerHTML='<option value="">Choose your name…</option>'+G.p.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
   }
-  setErr('Santa is stuck: no valid draw works with these exclusions. Remove an exclusion or add more people.',true);
+  if(mode==='org')renderResults(false);
+  if(mode!=='org')scrollTo(0,0);
 }
-const wishOf=n=>(S.people.find(p=>p.n.trim()===n)||{}).w||'';
-function message(g,r){
-  const w=wishOf(r).trim();
-  return `🎅 Secret Santa${S.ev?': '+S.ev:''}\nHi ${g}! You're buying a gift for: ${r}`+
-    (w?`\nTheir wish list: ${w}`:'')+(S.bud?`\nBudget: ${S.bud}`:'')+
-    (S.dt?`\nExchange date: ${new Date(S.dt+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}`:'')+
-    (S.msg?`\n${S.msg}`:'')+(S.org?`\nFrom ${S.org}`:'')+`\nShh, keep it secret!`;
-}
-function renderResults(anim){
-  if(!S.pairs){$('results').style.display='none';return}
-  $('results').style.display='block';
-  $('rtitle').textContent=S.ev?`${S.ev}: names drawn!`:'Names drawn!';
-  $('rsub').textContent=`${S.pairs.length} people`+(S.bud?` · budget ${S.bud}`:'');
-  $('tags').innerHTML=S.pairs.map(([g,r],i)=>`<div class="tag${anim?' new':''}" style="animation-delay:${i*60}ms">
-    <div class="from">Secret Santa</div><div class="who">${esc(g)}</div>
-    <div class="secret hid" data-r="${i}" role="button" tabindex="0" aria-label="Reveal ${esc(g)}'s match">Tap to reveal</div>
-    <div class="bar"><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(g,r))}">WhatsApp</a>
-    <button class="btn ghost" data-c="${i}" type="button">Copy</button>
-    ${gm&&okMail(mailOf(g))?`<button class="btn ghost" data-m="${i}" type="button">Email</button>`:''}</div>
-    <div class="st ${sent[g]==='ok'?'ok':sent[g]?'no':''}" id="st${i}">${sent[g]==='ok'?'Email sent':sent[g]?esc(sent[g]):(mailOf(g)&&!okMail(mailOf(g))?'Email address looks wrong':'')}</div></div>`).join('');
-  mailNote();
-  if(anim)$('results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
-}
-function toggle(el){
-  const i=+el.dataset.r,[g,r]=S.pairs[i];
-  if(el.classList.contains('hid')){const w=wishOf(r);el.classList.remove('hid');el.classList.remove('open');void el.offsetWidth;el.classList.add('open');el.innerHTML=`<span class="wish">You're buying for</span><span class="to">${esc(r)}</span>${w?`<span class="wish">Wishes: ${esc(w)}</span>`:''}`}
-  else{el.classList.add('hid');el.textContent='Tap to reveal'}
-}
-$('tags').addEventListener('click',e=>{
-  const s=e.target.closest('.secret');if(s){toggle(s);return}
-  const c=e.target.dataset.c;if(c!=null){const[g,r]=S.pairs[c];copy(message(g,r),`Copied ${g}'s tag`)}
-  const m=e.target.dataset.m;if(m!=null)ask([+m]);
-});
+$('gOpen').onclick=()=>{const i=$('gName').value;if(i===''){flash('Pick your name first');return}openTag(G.p[+i],G.e)};
+addEventListener('hashchange',()=>{if(/^#(r=|join$)/.test(location.hash)||$('generator').hidden)route()});
 
-/* ---- Email via the viewer's Gmail connector ---- */
-const sent={};
-function mailNote(){
-  const miss=S.pairs?S.pairs.filter(([g])=>!okMail(mailOf(g))).length:0;
-  $('mailAll').hidden=!gm;
-  $('mailNote').textContent=!gm?'To send emails, open this page on claude.ai with Gmail connected, or use WhatsApp / Copy below.'
-    :`Emails go from your Gmail. Each person only sees their own match.`+(miss?` ${miss} ${miss>1?'people have':'person has'} no valid email and will be skipped.`:'');
-}
-let queue=[];
-function ask(idx){
-  queue=idx.filter(i=>okMail(mailOf(S.pairs[i][0])));
-  if(!queue.length){flash('No valid email addresses to send to');return}
-  $('dlgT').textContent=queue.length===1?`Email ${S.pairs[queue[0]][0]}?`:'Send Secret Santa emails?';
-  $('dlgP').textContent=`This sends ${queue.length} email${queue.length>1?'s':''} from your Gmail, each telling one person who they're buying for. You won't see the matches.`;
-  $('prog').hidden=true;$('prog').firstElementChild.style.width='0';$('dlgGo').hidden=false;$('dlgGo').disabled=false;$('dlgGo').textContent='Send emails';$('dlgNo').textContent='Cancel';
-  $('dlg').classList.add('on');$('dlgGo').focus();
-}
-$('dlgNo').onclick=()=>$('dlg').classList.remove('on');
-$('dlgGo').onclick=async()=>{
-  const go=$('dlgGo');go.disabled=true;go.textContent='Sending…';$('prog').hidden=false;
-  const bar=$('prog').firstElementChild;let ok=0,fail=0;
-  for(let k=0;k<queue.length;k++){
-    const i=queue[k],[g,r]=S.pairs[i];
-    try{
-      await gm.callTool('Gmail','send_message',{to:[mailOf(g).trim()],subject:`Your Secret Santa${S.ev?': '+S.ev:''} 🎁`,body:message(g,r).replace(/^🎅 /,'')});
-      sent[g]='ok';ok++;
-    }catch(e){sent[g]=(e&&e.code==='tool_error'?'Gmail refused this email':'Sending failed')+'. Try again.';fail++;if(e&&/denied|consent|not_connected|unauthor/i.test(e.code||''))break}
-    const st=$('st'+i);if(st){st.className='st '+(sent[g]==='ok'?'ok':'no');st.textContent=sent[g]==='ok'?'Email sent':sent[g]}
-    bar.style.width=((k+1)/queue.length*100)+'%';
-  }
-  $('dlgT').textContent=fail?'Some emails failed':'Emails sent!';
-  $('dlgP').textContent=`${ok} sent`+(fail?`, ${fail} failed. Check the tags marked in red and try them again.`:'. Everyone can check their inbox.');
-  go.hidden=true;$('dlgNo').textContent='Done';
+/* join page */
+$('jGo').onclick=()=>{
+  const n=$('jName').value.trim();if(!n){flash('Enter your name first');$('jName').focus();return}
+  openCode(`${n}, choose your secret code`,async lock=>{
+    const tok='SS1-'+b64(enc.encode(JSON.stringify({n,w:$('jWish').value.trim(),k:lock.k,wp:lock.wp})));
+    $('jTok').value=tok;$('jOut').hidden=false;
+    $('jWa').href='https://wa.me/?text='+encodeURIComponent(`🎅 My Secret Santa join code:\n${tok}`);
+    $('jOut').scrollIntoView({block:'nearest'});
+  });
 };
-$('mailAll').onclick=()=>ask(S.pairs.map((_,i)=>i));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').classList.remove('on')});
-$('tags').addEventListener('keydown',e=>{const s=e.target.closest('.secret');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(s)}});
-$('draw').onclick=draw;$('redraw').onclick=draw;
-$('copyAll').onclick=()=>copy(`Secret Santa${S.ev?': '+S.ev:''} (organiser list)\n`+S.pairs.map(([g,r])=>`${g} → ${r}`).join('\n'),'Copied all pairings');
+$('jCopy').onclick=()=>copy($('jTok').value,'Join code copied');
+$('jTok').addEventListener('focus',e=>e.target.select());
+
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);flash(ok)}catch(e){flash('Copy was blocked. Select the text and copy it manually')}}
-let tt;function flash(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+let tt;function flash(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCode();closeOpen()}});
 
-renderPeople();renderEx();renderResults(false);
+renderPeople();renderEx();route();
 }
 /* ---- falling snow: decorative, off for reduced motion, paused when the tab is hidden ---- */
 (()=>{

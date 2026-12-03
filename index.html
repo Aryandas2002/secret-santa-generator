@@ -373,8 +373,7 @@ function renderMatch(){
     const f=ME.match;
     h=`<div class="tag big"><div class="from">You're buying a gift for</div><div class="who big">${esc(f.name)}</div>
       <dl class="kv">${FIELDS.filter(x=>x.k!=='name'&&f[x.k]).map(x=>`<div class="${x.warn?'no':''}"><dt>${esc(x.s)}</dt><dd>${esc(f[x.k])}</dd></div>`).join('')}</dl>
-      <div class="meta"><span>${esc(e.bud?'Budget '+e.bud:'')}</span><span>Shh, keep it secret!</span></div></div>
-      <p class="hint">Only you (and the organiser) can see this. If the organiser draws again, this page updates by itself.</p>`;
+      <div class="meta"><span>${esc(e.bud?'Budget '+e.bud:'')}</span><span>Shh, keep it secret!</span></div></div>`;
   }else if(!ME.inCsv){
     h=`<p class="lead">You're signed in as ${esc(ME.email)}.</p><p class="hint">That email is not on the Secret Santa list. If you used a different email in the form, sign out and sign in with that one, or ask the organiser to add you.</p>`;
   }else{

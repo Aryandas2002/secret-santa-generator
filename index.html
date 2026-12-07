@@ -214,12 +214,16 @@ details.remote textarea{margin-top:10px}
 .navr{display:flex;gap:14px;align-items:center}
 .gbtn{display:flex;justify-content:center;margin-top:18px;min-height:44px}
 nav .link.light{font-size:14px}
+.musicbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,border-color .15s,transform .12s}
+.musicbtn:hover{border-color:#fff;background:rgba(255,255,255,.1)}.musicbtn:active{transform:scale(.94)}
+.musicbtn svg{width:20px;height:20px}
+.musicbtn .slash{display:none}.musicbtn.off .slash{display:block}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#top"><img class="logoimg" src="assets/logo-gift.webp" alt="" width="30" height="30">Secret Santa</a>
-  <span class="navr"><span class="meName" id="meName"></span><button class="link light" id="signOut" type="button" hidden>Sign out</button></span>
+  <span class="navr"><button class="musicbtn off" id="musicBtn" type="button" aria-label="Play Christmas bells" title="Christmas bells"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5L6 17z"/><path d="M10 20a2 2 0 0 0 4 0"/><path class="slash" d="M4 4l16 16"/></svg></button><span class="meName" id="meName"></span><button class="link light" id="signOut" type="button" hidden>Sign out</button></span>
 </div></nav>
 
 <header class="hero band" id="top">
@@ -511,6 +515,85 @@ boot();
     raf=requestAnimationFrame(tick)}
   addEventListener('resize',size);size();tick();
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=null}else if(!raf)tick()});
+})();
+</script>
+<script>
+/* Background Christmas bells: "Jingle Bells" (public domain) played with a synthesised bell sound, so there is
+   no audio file to load. Browsers only allow sound after a click or key press, so it starts on the first one
+   (unless the visitor turned it off before) and the bell button in the top bar switches it on and off. */
+(()=>{
+const KEY='ss_music',BEAT=0.46,VOL=0.12;
+const N={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99};
+const CHORUS=[['E',1],['E',1],['E',2],['E',1],['E',1],['E',2],['E',1],['G',1],['C',1.5],['D',.5],['E',4]];
+const VERSE=[['F',1],['F',1],['F',1.5],['F',.5],['F',1],['E',1],['E',1],['E',.5],['E',.5]];
+const TUNE=[].concat(CHORUS,VERSE,[['E',1],['D',1],['D',1],['E',1],['D',2],['G',2]],CHORUS,VERSE,[['G',1],['G',1],['F',1],['D',1],['C',4]]);
+const PARTIALS=[[1,1,2.4],[2.01,.45,1.3],[2.76,.25,.9],[5.4,.12,.5]];
+let ctx=null,timer=null,playing=false;
+const btn=document.getElementById('musicBtn');
+const pref=()=>{try{return localStorage.getItem(KEY)}catch(e){return null}};
+const setPref=v=>{try{localStorage.setItem(KEY,v)}catch(e){}};
+function bell(c,out,t,f,len){
+  for(const [r,g,d] of PARTIALS){
+    const o=c.createOscillator(),e=c.createGain();
+    o.type='sine';o.frequency.value=f*r;
+    e.gain.setValueAtTime(0.0001,t);e.gain.exponentialRampToValueAtTime(VOL*g,t+0.008);e.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(d,len));
+    o.connect(e);e.connect(out);o.start(t);o.stop(t+Math.max(d,len)+0.05);
+  }
+}
+/* plays the whole tune from time t0 and returns when it ends */
+function schedule(c,out,t0){
+  let t=t0;
+  for(const [n,b] of TUNE){bell(c,out,t,N[n],b*BEAT*1.6);t+=b*BEAT}
+  return t;
+}
+function chain(c){
+  const out=c.createGain();out.gain.value=1;
+  const dry=c.createGain();dry.gain.value=.8;
+  const dl=c.createDelay(1);dl.delayTime.value=.34;
+  const fb=c.createGain();fb.gain.value=.3;
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+  const wet=c.createGain();wet.gain.value=.4;
+  out.connect(dry);dry.connect(c.destination);
+  out.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(c.destination);
+  return out;
+}
+function ui(){
+  btn.classList.toggle('off',!playing);
+  btn.setAttribute('aria-pressed',String(playing));
+  btn.setAttribute('aria-label',playing?'Turn Christmas bells off':'Play Christmas bells');
+}
+function loop(){
+  if(!ctx)return;
+  const end=schedule(ctx,ctx._out,ctx.currentTime+0.15);
+  timer=setTimeout(loop,Math.max(1000,(end-ctx.currentTime+3)*1000));
+}
+function start(){
+  if(playing)return;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{ctx=new AC();ctx._out=chain(ctx);if(ctx.state==='suspended')ctx.resume();playing=true;ui();loop()}catch(e){ctx=null;playing=false;ui()}
+}
+function stop(){
+  clearTimeout(timer);timer=null;playing=false;
+  if(ctx){try{ctx.close()}catch(e){}ctx=null}
+  ui();
+}
+btn.addEventListener('click',()=>{if(playing){stop();setPref('off')}else{start();setPref('on')}});
+/* start on the first click or key press anywhere, unless music was turned off before */
+function first(e){
+  if(e.target&&e.target.closest&&e.target.closest('#musicBtn'))return;
+  removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);
+  if(pref()!=='off')start();
+}
+addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
+/* pause while the tab is in the background */
+let resume=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resume=playing;if(playing)stop()}else if(resume){resume=false;start()}});
+window.SantaMusic={isPlaying:()=>playing,
+  /* renders the tune offline and reports its loudness and length (used by the tests) */
+  async check(){const secs=TUNE.reduce((a,[,b])=>a+b*BEAT,0);
+    const sr=22050,c=new OfflineAudioContext(1,Math.ceil(sr*(secs+3)),sr);c._out=chain(c);schedule(c,c._out,0.1);const buf=await c.startRendering();
+    let peak=0;const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));return{seconds:secs,peak}}};
+ui();
 })();
 </script>
 </body>
